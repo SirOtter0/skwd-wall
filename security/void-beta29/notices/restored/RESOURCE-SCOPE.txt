@@ -1,0 +1,10 @@
+The six Roboto Condensed UI/locale files match the upstream beta.29 suite
+byte for byte. Their Roboto metadata declares SIL OFL 1.1. The Roboto and
+Noto OFL notices accompany this delivery. The exact upstream Noto input
+revisions for the merged locale files have not been independently pinned.
+
+Cantarell: the GNOME 0.0.5 notice is supplied with the same-version vendored
+TTF. Exact original TTF build provenance was not established.
+
+The two beta29_2 Tabler Icons faces are retained unchanged. Their MIT notice
+and exact glyph mappings are supplied under LICENSES/tabler-icons in Wall.

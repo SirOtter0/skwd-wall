@@ -1,8 +1,8 @@
 {
-  "version": "1.0.0beta29_2",
+  "version": "1.0.0beta29_3",
   "upstream_commit": "92202807ba4edc239ef723edeed2026b832bbc62",
   "validated_port_commit": "d4fc5d9a03fb61047b57f7c67fe7c0a4e14f14a2",
-  "receipt_sha256": "fac20b5c98e29bab2ce43f42349c84937d3234fee005ee11dbde80f4d691cabd",
+  "receipt_sha256": "e4611bdbc065f47d3268de38460f3cf3e1a568d18cc555dd05add61434b436ea",
   "native_manifest_sha256": "ea0e3cbeb53fad0e048a23980d27ba3a0251f79147f5d7f13d0caf323bd8217d",
   "executables": {
     "skwd-helm": "e72618b1cf684763481befdfd9b6892fe90dc68bd6b02ca7e75b75ae4a038f74",
@@ -14,7 +14,7 @@
     "skwd-paper": "7b3d74c2e177cab1610f31256c6a4705f2b35d7c42a19c5eff1bbf43bb5eb051",
     "skwd-wall-still": "bdf1d0bdd5fa2141858c99e077abe13621796bb71f325808a8b9c139344c5182",
     "skwd-wall-vk": "7d9939d456bc27e2c972260610674fada493267b548608aaf84a61b857e0237f",
-    "skwd-wall": "b67c6f513325569d6020b1f8eeb1471c97f9a09adfb8173e62c2fd1483b8cbf1"
+    "skwd-wall": "46fed3a17b85b7641c1053d9e2746e37a8b43886bb429bcfb3679351aae93789"
   },
   "libraries": {
     "libavcodec.so.63.24.100": "c189c9721c50740be550274556f40497bb5a19d1990582d7f23284577ac5d758",
@@ -22,5 +22,39 @@
     "libavutil.so.61.19.100": "47339a2049d3d6997974f6b27046b300c92c235eab277881f6c3eacbcb89e6ad",
     "libswresample.so.7.6.100": "8010016ae18d0df63ad00878bf0cef200357d671672413313d0bc24a612dcb89",
     "libswscale.so.10.5.100": "a034df0cd5ab62ba8cc0fbcf8b4a4e5f26c4f2809f618ff57961447f62527299"
+  },
+  "system_dependencies": {
+    "wall": {
+      "fontconfig": "2.18.3_1",
+      "freetype": "2.15.0_1",
+      "glibc": "2.41_1",
+      "libgcc": "14.2.1+20250405_4",
+      "libglvnd": "1.7.0_1",
+      "libxkbcommon": "1.13.2_1",
+      "vulkan-loader": "1.4.363.0_1",
+      "wayland": "1.26.0_1"
+    },
+    "deck": {
+      "glibc": "2.41_1",
+      "libgcc": "14.2.1+20250405_4"
+    },
+    "paper": {
+      "alsa-lib": "1.2.16.1_1",
+      "freetype": "2.15.0_1",
+      "glibc": "2.41_1",
+      "libdav1d": "1.5.5_1",
+      "libdrm": "2.4.134_1",
+      "libgcc": "14.2.1+20250405_4",
+      "libglvnd": "1.7.0_1",
+      "libva": "2.24.1_1",
+      "shaderc": "2026.4_2",
+      "vulkan-loader": "1.4.363.0_1",
+      "wayland": "1.26.0_1",
+      "zlib": "1.4_1"
+    },
+    "lens": {
+      "glibc": "2.41_1",
+      "libgcc": "14.2.1+20250405_4"
+    }
   }
 }

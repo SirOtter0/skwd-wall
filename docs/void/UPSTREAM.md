@@ -1,6 +1,6 @@
 # Upstream review notes for the Void Linux port
 
-The [hybrid arrangement in issue #155](https://github.com/liixini/skwd-wall/issues/155#issuecomment-6547549776) leaves Void Linux maintenance and packaging with **SirOtter0**. The upstream maintainer can review and integrate any suitable pieces in Skwd-release. No change to Skwd's upstream source or release process is required for the published XBPS packages.
+Void Linux packaging is maintained independently. Suitable changes can be reviewed upstream for Skwd-release under the hybrid maintenance arrangement. The official README links to the port. [Upstream issue #155](https://github.com/liixini/skwd-wall/issues/155#issuecomment-6547549776) · [Void Linux in the upstream README](https://github.com/liixini/skwd-wall/blob/v2/README.md#void-linux)
 
 | Review area | Pinned inputs |
 |---|---|
