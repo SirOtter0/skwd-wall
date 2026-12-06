@@ -2,6 +2,8 @@
 
 Void Linux packaging is maintained independently. Suitable changes can be reviewed upstream for Skwd-release under the hybrid maintenance arrangement. The official README links to the port. [Upstream issue #155](https://github.com/liixini/skwd-wall/issues/155#issuecomment-6547549776) · [Void Linux in the upstream README](https://github.com/liixini/skwd-wall/blob/v2/README.md#void-linux)
 
+The current [signed beta29_3 release](https://github.com/SirOtter0/skwd-void-repo/releases/tag/xbps-beta29_3) restores six original Roboto Condensed faces and retains the 34 Tabler substitutions. The [asset and build report](BETA29-3-ASSETS.md) covers the restored resources, the Wall rebuild and the reuse of the other executables and private FFmpeg libraries. The [installation guide](https://github.com/SirOtter0/skwd-void-repo/blob/main/docs/INSTALLATION.md) covers both update channels. The pinned references below record the beta29_2 handoff.
+
 | Review area | Pinned inputs |
 |---|---|
 | Offline per-component builder | [build.sh](https://github.com/SirOtter0/skwd-wall/blob/80e184e87daefb95dda1324acd6641380f5e9c9a/packaging/void/build.sh) |
