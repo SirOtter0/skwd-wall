@@ -37,10 +37,12 @@ def validate_sources(suite, receipt):
                    provenance["native_recipe_sha256"])
     for path, expected in (provenance["imports"] | provenance["notices"] | native["patches"]).items():
         require_digest(suite / path, expected)
+    assets = provenance["asset_restoration"]
     icons = provenance["icon_replacement"]
-    for relative, expected in icons["changed"].items():
+    for relative, expected in (assets["changed"] | icons["changed"]).items():
         require_digest(suite / relative, expected)
-    for relative in icons["removed"]:
+    for relative in (*assets["excluded"], *icons["removed"], "skwd-wall/data/preview/Flower-3.webp",
+                     "skwd-wall/data/preview/Tori-Jade.webp"):
         retired = suite / relative
         if retired.exists() or retired.is_symlink():
             raise ValueError(f"Retired font or notice remains: {relative}")

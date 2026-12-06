@@ -132,10 +132,16 @@ def prepare(suite, output, native_notices=None):
     if current:
         port_paths.extend(["security/void-beta29", "docs/void/BETA27-5-DECK-IMAGE-CREDITS.md",
                            "docs/void/notices/Roboto-3.015-OFL.txt",
+                           "docs/void/BETA29-3-ASSETS.md",
                            "experiments/beta29-icons/generate.py",
                            "experiments/beta29-icons/build.sh",
                            "experiments/beta29-icons/TABLER-LICENSE.txt"])
     port_names = subprocess.check_output(["git", "ls-files", "-z", "--", *port_paths], cwd=ROOT).decode().split("\0")
+    if current:
+        # Keep records for the earlier, unpublished full restoration in Git.
+        historical = {"security/void-beta29/notices/restored/Iced-Icons-PROVENANCE.txt"}
+        port_names = [name for name in port_names if name not in historical
+                      and not name.startswith("security/void-beta29/packaging-notices/nerd-fonts-v3.4.0/")]
     subprocess.run(["git", "diff", "--exit-code", "HEAD", "--", *port_paths],
                    cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
     port_commit = subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()

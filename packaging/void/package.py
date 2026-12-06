@@ -73,7 +73,7 @@ def main():
     parser.add_argument("--redistribution-notices", action="store_true",
                         help="Add exact Deck/Paper notices for a later coordinated revision")
     parser.add_argument("--beta29-receipt", type=Path,
-                        help="Pin the coordinated beta29_1 build inputs")
+                        help="Verify the coordinated beta.29 build inputs")
     parser.add_argument("--native-notices", type=Path,
                         help="Verified beta.29 native source and notice directory")
     args = parser.parse_args()
@@ -233,10 +233,13 @@ def main():
             assert len(owners) == 1, (soname, owners)
             dependencies.add(owners[0])
         runtime_dependencies = []
+        baseline = beta29.PINS["system_dependencies"][component] if current else {}
+        if current and dependencies != baseline.keys():
+            raise ValueError(f"{component}: system dependency set differs from beta29_2")
         for dep in sorted(dependencies):
             package = database[dep]
             dependency_version = package["pkgver"][len(dep) + 1:]
-            runtime_dependencies.append(f"{dep}>={dependency_version}")
+            runtime_dependencies.append(f"{dep}>={baseline.get(dep, dependency_version)}")
         if component in ("deck", "wall"):
             runtime_dependencies.append(f"{NAMES['paper']}-{version}")
         if component == "wall":

@@ -118,7 +118,29 @@ fallback. Save a separate result for visual playback and transitions
 in Niri. The provided runit procedure uses a temporary supervisor or a
 disposable guest, with no session service activation required by XBPS.
 
-## beta29_2 icon assembly
+## beta29_3 local candidate
+
+Use the prepared beta29_2 suite and its signed release's `SOURCE-FILES.json`
+as inputs. The staged beta29_3 receipt pins the complete beta29_2 baseline
+and exact upstream archive. The six text faces come from the upstream
+archive. The two Tabler faces and Iced's vendor source stay at beta29_2.
+
+```sh
+python3 security/void-beta29/restore-assets.py \
+  prepared-beta29_2 SOURCE-FILES.json skwd-suite-1.0.0-beta.29.tar.xz prepared-beta29_3
+bash packaging/void/build.sh "$PWD/prepared-beta29_3/suite" "$PWD/build-wall" wall
+python3 security/void-beta29/reuse-beta29-2.py \
+  signed-beta29_2 "$PWD/build-wall/suite" "$PWD/assembly-inputs"
+python3 packaging/void/package.py --build-root "$PWD/assembly-inputs" \
+  --output "$PWD/candidate" --beta29-receipt "$PWD/prepared-beta29_3/sources.json" \
+  --native-notices "$PWD/verified-native-notices"
+```
+
+The assembler preserves the beta29_2 dependency floors and coordinates the
+exact XBPS revisions. Lens remains optional. Asset provenance and outstanding
+redistribution checks are recorded in [the candidate asset review](../../docs/void/BETA29-3-ASSETS.md).
+
+## Historical beta29_2 icon assembly
 
 Apply `prepare-icons.py BASELINE OUTPUT` to a new directory. Its
 baseline is the exact beta29_1 FFmpeg-remediated source suite and
