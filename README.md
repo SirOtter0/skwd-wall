@@ -1,11 +1,8 @@
 <img width="2800" height="1640" alt="Skwd wall cover" src="https://github.com/user-attachments/assets/2d95a1ae-ab01-433a-a21a-57d07a2ccc76" />
 
-![Stars](https://img.shields.io/github/stars/liixini/skwd-wall?style=for-the-badge)
-![License](https://img.shields.io/github/license/liixini/skwd-wall?style=for-the-badge)
-![Last Commit](https://img.shields.io/github/last-commit/liixini/skwd-wall?style=for-the-badge)
-![Repo Size](https://img.shields.io/github/repo-size/liixini/skwd-wall?style=for-the-badge)
-![Issues](https://img.shields.io/github/issues/liixini/skwd-wall?style=for-the-badge)
+<div align="center">
 
+**Distros**<br>
 ![Arch Linux](https://img.shields.io/badge/Arch_Linux-1793D1?style=for-the-badge&logo=archlinux&logoColor=white)
 ![CachyOS](https://img.shields.io/badge/CachyOS-00AA88?style=for-the-badge&logo=cachyos&logoColor=white)
 ![Fedora](https://img.shields.io/badge/Fedora-51A2DA?style=for-the-badge&logo=fedora&logoColor=white)
@@ -14,9 +11,11 @@
 ![Debian](https://img.shields.io/badge/Debian-A81D33?style=for-the-badge&logo=debian&logoColor=white)
 ![Ubuntu](https://img.shields.io/badge/Ubuntu-E95420?style=for-the-badge&logo=ubuntu&logoColor=white)
 ![Pop!_OS](https://img.shields.io/badge/Pop!__OS-48B9C7?style=for-the-badge&logo=popos&logoColor=white)
-![Linux Mint](https://img.shields.io/badge/Linux_Mint-86BE43?style=for-the-badge&logo=linuxmint&logoColor=white)
+![Void Linux](https://img.shields.io/badge/Void_Linux-478061?style=for-the-badge&logo=voidlinux&logoColor=white)
 
+**Compositors**<br>
 ![Niri](https://img.shields.io/badge/Niri-4B83CD?style=for-the-badge&logo=niri&logoColor=white)
+![Umbriel](https://img.shields.io/badge/Umbriel-3A6EA5?style=for-the-badge)
 ![Hyprland](https://img.shields.io/badge/Hyprland-58E1FF?style=for-the-badge&logo=hyprland&logoColor=black)
 ![KDE Plasma](https://img.shields.io/badge/KDE_Plasma-1D99F3?style=for-the-badge&logo=kdeplasma&logoColor=white)
 ![Mango](https://img.shields.io/badge/Mango-FF9900?style=for-the-badge&logo=wayland&logoColor=white)
@@ -24,12 +23,38 @@
 ![COSMIC](https://img.shields.io/badge/COSMIC-FFAD00?style=for-the-badge&logo=system76&logoColor=black)
 ![labwc](https://img.shields.io/badge/labwc-555555?style=for-the-badge&logo=wayland&logoColor=white)
 
+**Shells supported out of the box, but any shell can be configured to work**<br>
+![Noctalia](https://img.shields.io/badge/Noctalia-A9AEFE?style=for-the-badge)
+![end4](https://img.shields.io/badge/end4-6750A4?style=for-the-badge)
+![Caelestia](https://img.shields.io/badge/Caelestia-D0A8E0?style=for-the-badge)
+![DMS](https://img.shields.io/badge/DMS-4F378B?style=for-the-badge)
+
+![Stars](https://img.shields.io/github/stars/liixini/skwd-wall?style=for-the-badge)
+![License](https://img.shields.io/github/license/liixini/skwd-wall?style=for-the-badge)
+![Last Commit](https://img.shields.io/github/last-commit/liixini/skwd-wall?style=for-the-badge)
+![Repo Size](https://img.shields.io/github/repo-size/liixini/skwd-wall?style=for-the-badge)
+![Issues](https://img.shields.io/github/issues/liixini/skwd-wall?style=for-the-badge)
+
+</div>
 
 > [!IMPORTANT]
+> Version 1.0.1 releasing 26/12 if all goes well
+>
+> There is now a wiki! https://wiki.liixini.com/
+> It opened 5/12 so it is very rough, but it is active work in progress to better document the extremely vast functionality of Skwd-wall.
+>
 > Skwd-wall v2 beta is here! It is fully functional and extremely performant - but in beta due to me still adding large features. Keep tuned!
 > Join us on [Discord](https://discord.gg/cgxy8EEVmz) if you want to be part of the steering the direction of the beta, report bugs or just chat :)
 >
 > Known issues: The drawing transition has issues with some videos, on NixOS & symlinks.
+>
+> Currently I am very busy with work and life in general, but aim to have the next version out before Christmas.
+> Sneak peak of the new functionality (subject-aware transitions, animated Wallpaper Engine previews and a new view mode):
+> 
+
+https://github.com/user-attachments/assets/e1cf3ac7-558e-4124-8228-2ec876c15f8a
+
+
 
 ### A video is a thousand pictures, so many videos are priceless - Ancient proverb (probably)
 
@@ -332,7 +357,16 @@ skwd-wall-v2
 <Details>
 <Summary>Debian-based</Summary>
 
-Debian-based is currently WIP. Most is set up, but I haven't tested a full end-to-end installation.
+Debian binaries (.deb) are now part of the build, but I am in the progress of setting up a repository for easy updates.
+
+</Details>
+
+### Void Linux
+
+<Details>
+<Summary>Void Linux</Summary>
+
+[SirOtter0 is maintaining a separate port of Skwd-wall v2 for Void Linux](https://github.com/SirOtter0/skwd-void-repo/blob/main/docs/INSTALLATION.md)
 
 </Details>
 
