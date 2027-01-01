@@ -1,0 +1,646 @@
+--- a/distribution/build.sh
++++ b/distribution/build.sh
+@@ -292,7 +292,7 @@
+ }
+ 
+ build_paper() {
+-    fetch_dxc_runtime
++    # Void supplies DXC as the DirectXShaderCompiler package.
+     if [ "${SKWD_USE_SYSTEM_FFMPEG:-0}" = 1 ]; then
+         require_system_ffmpeg
+         finish_paper_build
+--- a/skwd-deck/crates/skwd-config/src/atomic.rs
++++ b/skwd-deck/crates/skwd-config/src/atomic.rs
+@@ -160,6 +160,16 @@
+     })
+ }
+ 
++/// Copies the modification time as well. The target never appears without it.
++pub fn atomic_copy_dated(target: &Path, source: &Path, mode: Option<u32>) -> std::io::Result<()> {
++    let mut source = std::fs::File::open(source)?;
++    let modified = source.metadata()?.modified()?;
++    atomic_replace(target, mode, Durability::Now, |file| {
++        std::io::copy(&mut source, file)?;
++        file.set_modified(modified)
++    })
++}
++
+ pub fn link_or_copy(source: &Path, target: &Path) -> std::io::Result<()> {
+     if std::fs::hard_link(source, target).is_err() {
+         std::fs::copy(source, target)?;
+--- a/skwd-deck/crates/skwd-config/src/lib.rs
++++ b/skwd-deck/crates/skwd-config/src/lib.rs
+@@ -22,7 +22,7 @@
+ mod value;
+ 
+ pub use atomic::{
+-    MODE_MASK, PRIVATE_FILE_MODE, atomic_copy, atomic_write, atomic_write_cache,
++    MODE_MASK, PRIVATE_FILE_MODE, atomic_copy, atomic_copy_dated, atomic_write, atomic_write_cache,
+     atomic_write_deferred, atomic_write_mode, atomic_write_staged, follow_links, link_or_copy,
+     move_path, remove_stale_temporaries, sweep_temporaries, sync_parents, write_if_changed,
+ };
+--- a/skwd-deck/crates/skwd-wall-core/src/infrastructure/config/model/value/renderer/binaries.rs
++++ b/skwd-deck/crates/skwd-wall-core/src/infrastructure/config/model/value/renderer/binaries.rs
+@@ -1,6 +1,7 @@
+ use super::RendererConfig;
+ 
+ const PICKER_BIN: &str = "skwd-wall";
++const INSTALLED_PICKER_BIN: &str = "skwd-wall-v2";
+ 
+ fn colocated(name: &str) -> Option<String> {
+     let executable = std::env::current_exe().ok()?;
+@@ -41,7 +42,9 @@
+     }
+ 
+     pub fn picker_bin(&self) -> String {
+-        colocated(PICKER_BIN).unwrap_or_else(|| PICKER_BIN.to_string())
++        colocated(INSTALLED_PICKER_BIN)
++            .or_else(|| colocated(PICKER_BIN))
++            .unwrap_or_else(|| PICKER_BIN.to_string())
+     }
+ 
+     pub fn vk_bin(&self) -> String {
+--- a/skwd-deck/crates/skwd-wall-core/src/infrastructure/paths/state.rs
++++ b/skwd-deck/crates/skwd-wall-core/src/infrastructure/paths/state.rs
+@@ -1,4 +1,5 @@
+ use std::path::{Path, PathBuf};
++use std::time::SystemTime;
+ 
+ pub const OUTPUTS_RECORD: &str = "outputs.json";
+ pub const LAST_WALLPAPER_RECORD: &str = "last-wallpaper.json";
+@@ -153,10 +154,6 @@
+     ]
+ }
+ 
+-fn modified(path: &Path) -> Option<std::time::SystemTime> {
+-    std::fs::metadata(path).ok().filter(std::fs::Metadata::is_file)?.modified().ok()
+-}
+-
+ fn relocate(source: &Path, current: &Path) {
+     match skwd_config::move_path(source, current) {
+         Ok(()) => log::info!("state: moved {} to {}", source.display(), current.display()),
+@@ -164,25 +161,79 @@
+     }
+ }
+ 
+-fn migrate(source: &Path, current: &Path) {
+-    let Some(cached) = modified(source) else {
+-        return;
+-    };
+-    match modified(current) {
+-        Some(kept) if cached <= kept => {
+-            if let Err(error) = std::fs::remove_file(source) {
+-                log::warn!("state: could not drop {}: {error}", source.display());
+-            }
++/// One copy of a record: where it is, its date and its mode.
++struct Copy<'a> {
++    path: &'a Path,
++    date: SystemTime,
++    mode: u32,
++    file: (u64, u64),
++}
++
++/// Nothing there is `None`. A place that cannot be read is an error, never an absence.
++fn found(path: &Path) -> std::io::Result<Option<Copy<'_>>> {
++    use std::os::unix::fs::MetadataExt;
++    match std::fs::metadata(path) {
++        Ok(metadata) if metadata.is_file() => Ok(Some(Copy {
++            path,
++            date: metadata.modified()?,
++            mode: metadata.mode() & skwd_config::MODE_MASK,
++            file: (metadata.dev(), metadata.ino()),
++        })),
++        Ok(_) => Ok(None),
++        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
++        Err(error) => Err(error),
++    }
++}
++
++/// A free name beside an older copy.
++fn superseded(copy: &Copy) -> PathBuf {
++    let seconds = copy.date.duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default().as_secs();
++    let mut name = copy.path.file_name().unwrap_or_default().to_os_string();
++    name.push(format!(".superseded-{seconds}"));
++    let mut path = copy.path.with_file_name(&name);
++    while path.symlink_metadata().is_ok() {
++        name.push("+");
++        path = copy.path.with_file_name(&name);
++    }
++    path
++}
++
++/// The newest copy becomes the record, with its own date. All dates are read before anything changes. Nothing
++/// is ever deleted here: every file found in an old place is set aside there, and so is a record that is
++/// replaced. So no wrong clock, interruption or unusual path can lose a record.
++fn migrate(sources: &[PathBuf], current: &Path) -> std::io::Result<()> {
++    let mut copies = Vec::new();
++    for source in sources {
++        copies.extend(found(source)?);
++    }
++    if copies.is_empty() {
++        return Ok(());
++    }
++    // A path through a missing directory can turn out to be one of the sources, so create it before comparing.
++    if let Some(directory) = current.parent() {
++        std::fs::create_dir_all(directory)?;
++    }
++    let record = found(current)?;
++    // Links and bind mounts can give the record itself a second path.
++    copies.retain(|copy| record.as_ref().is_none_or(|record| record.file != copy.file));
++    copies.sort_by_key(|copy| std::cmp::Reverse(copy.date));
++    if let Some(newest) = copies.first()
++        && record.as_ref().is_none_or(|record| record.date < newest.date)
++    {
++        std::fs::File::open(newest.path)?;
++        if let Some(record) = &record {
++            skwd_config::atomic_copy_dated(&superseded(record), current, Some(record.mode))?;
+         }
+-        Some(_) => {
+-            if let Err(error) = std::fs::remove_file(current) {
+-                log::warn!("state: could not replace {}: {error}", current.display());
+-                return;
+-            }
+-            relocate(source, current);
++        skwd_config::atomic_copy_dated(current, newest.path, Some(newest.mode))?;
++        log::info!("state: moved {} to {}", newest.path.display(), current.display());
++    }
++    let record = found(current)?.map(|record| record.file);
++    for copy in &copies {
++        if found(copy.path)?.is_some_and(|now| Some(now.file) != record) {
++            std::fs::rename(copy.path, superseded(copy))?;
+         }
+-        None => relocate(source, current),
+     }
++    Ok(())
+ }
+ 
+ fn merge_directory(legacy: &Path, current: &Path) {
+@@ -198,10 +249,12 @@
+     let _ = std::fs::remove_dir(legacy);
+ }
+ 
++/// Only the file system can tell that two paths are one. A root that is not there yet may hide another one.
+ fn distinct(cache_roots: &[PathBuf]) -> Vec<&PathBuf> {
+     let mut roots: Vec<&PathBuf> = Vec::new();
+     for root in cache_roots {
+-        if !roots.iter().any(|seen| super::same(seen, root)) {
++        let real = root.canonicalize().ok();
++        if real.is_none() || !roots.iter().any(|seen| seen.canonicalize().ok() == real) {
+             roots.push(root);
+         }
+     }
+@@ -211,8 +264,9 @@
+ pub fn migrate_records(cache_roots: &[PathBuf]) {
+     let roots = distinct(cache_roots);
+     for (legacy, current) in records() {
+-        for root in &roots {
+-            migrate(&root.join(&legacy), &current);
++        let sources: Vec<_> = roots.iter().map(|root| root.join(&legacy)).collect();
++        if let Err(error) = migrate(&sources, &current) {
++            log::warn!("state: could not migrate {}: {error}", current.display());
+         }
+     }
+     for (legacy, current) in
+--- a/skwd-deck/crates/skwd-wall-core/src/infrastructure/paths/state_tests.rs
++++ b/skwd-deck/crates/skwd-wall-core/src/infrastructure/paths/state_tests.rs
+@@ -123,3 +123,141 @@
+     detach(move || sender.send(state_dir()).unwrap()).join().unwrap();
+     assert_eq!(receiver.recv().unwrap(), state_dir());
+ }
++
++#[test]
++fn shared_cache_and_state_keep_records() {
++    let links = tempfile::tempdir().unwrap();
++    let alias = links.path().join("cache");
++    std::fs::create_dir_all(state_dir()).unwrap();
++    std::os::unix::fs::symlink(state_dir(), &alias).unwrap();
++    for cache in [state_dir(), alias] {
++        std::fs::write(history_path(), b"kept").unwrap();
++        migrate_records(&[cache]);
++        assert_eq!(std::fs::read(history_path()).unwrap(), b"kept");
++    }
++}
++
++#[test]
++fn one_file_under_two_paths_stays() {
++    // A hard link has the same identity and time as a bind mount, which needs privileges to test.
++    let cache = tempfile::tempdir().unwrap();
++    let cached = cache.path().join(HISTORY_RECORD);
++    std::fs::create_dir_all(state_dir()).unwrap();
++    std::fs::write(history_path(), b"kept").unwrap();
++    std::fs::hard_link(history_path(), &cached).unwrap();
++    migrate_records(&[cache.path().to_path_buf()]);
++    assert_eq!(std::fs::read(history_path()).unwrap(), b"kept");
++    assert_eq!(std::fs::read(&cached).unwrap(), b"kept");
++}
++
++/// Every surviving copy of the history below these directories, oldest name first.
++fn histories(caches: &[tempfile::TempDir]) -> Vec<String> {
++    let mut found: Vec<_> = caches
++        .iter()
++        .map(|cache| cache.path().to_path_buf())
++        .chain([state_dir()])
++        .flat_map(|directory| std::fs::read_dir(directory).unwrap().flatten())
++        .filter(|entry| entry.file_name().to_string_lossy().starts_with(HISTORY_RECORD))
++        .map(|entry| std::fs::read_to_string(entry.path()).unwrap())
++        .collect();
++    found.sort();
++    found
++}
++
++/// The record and two cached copies, one hour apart. The newest lies `ahead` of the clock.
++fn three_copies(ahead: std::time::Duration) -> ([tempfile::TempDir; 2], [PathBuf; 2]) {
++    let caches = [tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap()];
++    std::fs::create_dir_all(state_dir()).unwrap();
++    let copies = [
++        (history_path(), "oldest", 3),
++        (caches[0].path().join(HISTORY_RECORD), "middle", 2),
++        (caches[1].path().join(HISTORY_RECORD), "newest", 1),
++    ];
++    for (path, content, age) in copies {
++        std::fs::write(&path, content).unwrap();
++        let file = std::fs::File::options().write(true).open(&path).unwrap();
++        file.set_modified(SystemTime::now() + ahead - HOUR * age).unwrap();
++    }
++    let roots = caches.each_ref().map(|cache| cache.path().to_path_buf());
++    (caches, roots)
++}
++
++#[test]
++fn newest_of_three_copies_wins() {
++    // Also with every date ahead of the clock, and with the caches in either order.
++    for (ahead, reversed) in [(0, false), (0, true), (9, false), (9, true)] {
++        let _ = std::fs::remove_dir_all(state_dir());
++        let (caches, mut roots) = three_copies(HOUR * ahead);
++        if reversed {
++            roots.reverse();
++        }
++        for _ in 0..2 {
++            migrate_records(&roots);
++            assert_eq!(std::fs::read(history_path()).unwrap(), b"newest");
++            assert_eq!(histories(&caches), ["middle", "newest", "newest", "oldest"]);
++            assert!(roots.iter().all(|root| !root.join(HISTORY_RECORD).exists()));
++        }
++    }
++}
++
++#[test]
++fn interrupted_migration_resumes() {
++    // The process ended after the record was replaced and before any cached copy was handled.
++    let (caches, roots) = three_copies(HOUR * 9);
++    let newest = caches[1].path().join(HISTORY_RECORD);
++    skwd_config::atomic_copy_dated(&history_path(), &newest, None).unwrap();
++    migrate_records(&roots);
++    assert_eq!(std::fs::read(history_path()).unwrap(), b"newest");
++    assert_eq!(histories(&caches), ["middle", "newest", "newest"]);
++}
++
++#[test]
++fn unreadable_copies_change_nothing() {
++    let (caches, roots) = three_copies(HOUR * 9);
++    let newest = caches[1].path().join(HISTORY_RECORD);
++    for path in [newest.as_path(), caches[1].path()] {
++        let mode = std::fs::metadata(path).unwrap().permissions();
++        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0)).unwrap();
++        migrate_records(&roots);
++        assert_eq!(std::fs::read(history_path()).unwrap(), b"oldest");
++        assert_eq!(std::fs::read(roots[0].join(HISTORY_RECORD)).unwrap(), b"middle");
++        std::fs::set_permissions(path, mode).unwrap();
++        assert_eq!(std::fs::read(&newest).unwrap(), b"newest");
++    }
++    migrate_records(&roots);
++    assert_eq!(std::fs::read(history_path()).unwrap(), b"newest");
++    assert_eq!(histories(&caches), ["middle", "newest", "newest", "oldest"]);
++}
++
++#[test]
++fn path_that_becomes_the_source_keeps_the_record() {
++    // Only creating "missing" shows that both paths are one. Comparing them before that cannot tell.
++    let disk = tempfile::tempdir().unwrap();
++    let alias = state_dir().join("alias");
++    std::fs::create_dir_all(state_dir()).unwrap();
++    std::os::unix::fs::symlink(disk.path(), &alias).unwrap();
++    let cached = disk.path().join("cache").join(HISTORY_RECORD);
++    std::fs::create_dir(cached.parent().unwrap()).unwrap();
++    std::fs::write(&cached, b"only").unwrap();
++    for _ in 0..2 {
++        migrate(
++            std::slice::from_ref(&cached),
++            &alias.join("missing/../cache").join(HISTORY_RECORD),
++        )
++        .unwrap();
++        assert_eq!(std::fs::read(&cached).unwrap(), b"only");
++    }
++}
++
++#[test]
++fn missing_root_does_not_hide_another() {
++    let home = tempfile::tempdir().unwrap();
++    let cache = home.path().join("skwd-wall-v2");
++    std::fs::create_dir(&cache).unwrap();
++    std::fs::create_dir_all(state_dir()).unwrap();
++    std::fs::write(history_path(), b"stale").unwrap();
++    backdate(&history_path());
++    std::fs::write(cache.join(HISTORY_RECORD), b"newest").unwrap();
++    migrate_records(&[home.path().join("retired/../skwd-wall-v2"), cache]);
++    assert_eq!(std::fs::read(history_path()).unwrap(), b"newest");
++}
+--- /dev/null
++++ b/skwd-deck/crates/skwd-wall-core/tests/installed_picker.rs
+@@ -0,0 +1,29 @@
++use std::path::PathBuf;
++
++use skwd_wall_core::config::Config;
++
++struct Sibling(PathBuf);
++
++impl Sibling {
++    fn create(name: &str) -> Self {
++        let path = std::env::current_exe().unwrap().with_file_name(name);
++        std::fs::write(&path, "").unwrap();
++        Self(path)
++    }
++}
++
++impl Drop for Sibling {
++    fn drop(&mut self) {
++        let _ = std::fs::remove_file(&self.0);
++    }
++}
++
++#[test]
++fn picker_uses_the_installed_name() {
++    let picker = || Config::from_root(serde_json::json!({})).renderer().picker_bin();
++    assert_eq!(picker(), "skwd-wall");
++    let plain = Sibling::create("skwd-wall");
++    assert_eq!(picker(), plain.0.to_str().unwrap());
++    let installed = Sibling::create("skwd-wall-v2");
++    assert_eq!(picker(), installed.0.to_str().unwrap());
++}
+--- a/skwd-deck/crates/skwd-walld/src/composition/bootstrap.rs
++++ b/skwd-deck/crates/skwd-walld/src/composition/bootstrap.rs
+@@ -21,8 +21,8 @@
+ 
+ static VRAM_CACHE: Mutex<Option<(Instant, u64)>> = Mutex::new(None);
+ 
+-pub(crate) fn init(level: &str) {
+-    crate::infrastructure::logging::init_logging(level);
++/// Moves records, so the caller must already own the session.
++pub(crate) fn migrate_records() {
+     skwd_wall_core::paths::migrate_records(&[
+         skwd_wall_core::config::Config::load().cache_dir().into(),
+         skwd_wall_core::paths::cache_dir(),
+--- a/skwd-deck/crates/skwd-walld/src/infrastructure/platform.rs
++++ b/skwd-deck/crates/skwd-walld/src/infrastructure/platform.rs
+@@ -1,4 +1,4 @@
+-use std::os::unix::fs::{FileTypeExt, MetadataExt, PermissionsExt};
++use std::os::unix::fs::{FileTypeExt, MetadataExt, OpenOptionsExt, PermissionsExt};
+ use std::os::unix::net::{UnixListener, UnixStream};
+ use std::path::{Path, PathBuf};
+ 
+@@ -54,6 +54,33 @@
+         || matches!(std::env::var("SKWD_WALL_DEBUG").as_deref(), Ok("1" | "true"))
+ }
+ 
++/// Claims the session before any state is touched. The socket only opens once the state is
++/// ready, so a lock beside it covers the time in between. It lasts as long as the returned file.
++pub(crate) fn own_session() -> anyhow::Result<Option<std::fs::File>> {
++    let socket = wall_proto::resolve_socket();
++    if let Some(parent) = socket.parent() {
++        secure_socket_dir(parent)?;
++    }
++    let mut name = socket.file_name().unwrap_or_default().to_os_string();
++    name.push(".lock");
++    let lock = std::fs::OpenOptions::new()
++        .write(true)
++        .create(true)
++        .truncate(false)
++        .mode(0o600)
++        .custom_flags(libc::O_NOFOLLOW)
++        .open(socket.with_file_name(name))?;
++    let owned = match lock.try_lock() {
++        Ok(()) => UnixStream::connect(&socket).is_err(),
++        Err(std::fs::TryLockError::WouldBlock) => false,
++        Err(std::fs::TryLockError::Error(error)) => return Err(error.into()),
++    };
++    if !owned {
++        log::info!("another skwd-walld already owns {}, exiting", socket.display());
++    }
++    Ok(owned.then_some(lock))
++}
++
+ pub(crate) fn bind_socket() -> anyhow::Result<Option<(UnixListener, PathBuf)>> {
+     if std::env::var_os("XDG_RUNTIME_DIR").is_none() {
+         log::warn!(
+--- a/skwd-deck/crates/skwd-walld/src/main.rs
++++ b/skwd-deck/crates/skwd-walld/src/main.rs
+@@ -41,17 +41,18 @@
+     if std::env::args().any(|argument| argument == "--bug-report" || argument == "bug-report") {
+         std::process::exit(bug_report::bug_report());
+     }
++    let debug = platform::debug_enabled();
++    logging::init_logging(if debug { "debug" } else { "info" });
+     if std::env::args().any(|argument| argument == "--image-optimize-worker") {
+-        let debug = platform::debug_enabled();
+-        logging::init_logging(if debug { "debug" } else { "info" });
+         return infrastructure::image_optimization::run_worker();
+     }
+-
+-    let debug = platform::debug_enabled();
+-    composition::bootstrap::init(if debug { "debug" } else { "info" });
+     if std::env::args().any(|argument| argument == "--wait-for-session") {
+         infrastructure::session_env::wait_for_wayland();
+     }
++    let Some(_ownership) = platform::own_session()? else {
++        return Ok(());
++    };
++    composition::bootstrap::migrate_records();
+     log::info!(
+         "skwd-walld {} | desktop={} wayland={} runtime={}",
+         skwd_wall_core::version(),
+--- a/skwd-deck/crates/skwd-walld/tests/cli.rs
++++ b/skwd-deck/crates/skwd-walld/tests/cli.rs
+@@ -129,3 +129,37 @@
+         assert!(!String::from_utf8_lossy(&output.stderr).contains("panicked"), "{arguments:?}");
+     }
+ }
++
++#[test]
++fn second_daemon_leaves_records_alone() {
++    for serving in [true, false] {
++        let root = tempfile::tempdir().unwrap();
++        let runtime = root.path().join("runtime");
++        std::fs::create_dir(&runtime).unwrap();
++        let socket = runtime.join("wall.sock");
++        let record = root.path().join("cache/skwd-wall-v2/history.json");
++        std::fs::create_dir_all(record.parent().unwrap()).unwrap();
++        std::fs::write(&record, b"[]").unwrap();
++        // The first daemon either answers already or is still preparing its state.
++        let _listener =
++            serving.then(|| std::os::unix::net::UnixListener::bind(&socket).unwrap());
++        let lock = std::fs::File::create(runtime.join("wall.sock.lock")).unwrap();
++        if !serving {
++            lock.lock().unwrap();
++        }
++        let output = Command::new(env!("CARGO_BIN_EXE_skwd-walld"))
++            .env("HOME", root.path())
++            .env("XDG_RUNTIME_DIR", &runtime)
++            .env("XDG_CONFIG_HOME", root.path().join("config"))
++            .env("XDG_DATA_HOME", root.path().join("data"))
++            .env("XDG_CACHE_HOME", root.path().join("cache"))
++            .env("XDG_STATE_HOME", root.path().join("state"))
++            .env("SKWD_WALL_V2_SOCK", &socket)
++            .env_remove("SKWD_WALL_V2_CACHE")
++            .env_remove(skwd_config::STATE_OVERRIDE)
++            .output()
++            .unwrap();
++        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
++        assert!(record.is_file(), "serving: {serving}");
++    }
++}
+--- a/skwd-paper/packaging/build-ffmpeg-runtime.sh
++++ b/skwd-paper/packaging/build-ffmpeg-runtime.sh
+@@ -6,8 +6,8 @@
+     exit 2
+ fi
+ 
+-readonly ffmpeg_version="9.0.1"
+-readonly ffmpeg_sha256="cf38e0e28c7e5605942c4a77755349b0145804a397af37eb1fb4c77cb237f635"
++readonly ffmpeg_version="9.1"
++readonly ffmpeg_sha256="1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433"
+ readonly ffmpeg_url="https://ffmpeg.org/releases/ffmpeg-${ffmpeg_version}.tar.xz"
+ readonly vulkan_headers_version="1.4.363"
+ readonly vulkan_headers_sha256="cbaf687d3c59b9666fe080e7f8396b6b4f4d344a768ee6b337c59852f4526b68"
+@@ -19,7 +19,7 @@
+ readonly nv_codec_headers_dir="nv-codec-headers"
+ readonly install_prefix="$1"
+ 
+-for tool in curl find grep make mktemp nasm nproc patchelf pkg-config realpath sha256sum tar; do
++for tool in curl find git grep make mktemp nasm nproc patchelf pkg-config realpath sha256sum tar; do
+     if ! command -v "$tool" >/dev/null 2>&1; then
+         echo "required build tool is unavailable: $tool" >&2
+         exit 127
+@@ -68,6 +68,11 @@
+ 
+ tar -xf "$archive" -C "$build_dir"
+ source_dir="$build_dir/ffmpeg-${ffmpeg_version}"
++readonly patch_dir="$workspace_dir/vendor-ffmpeg/security-patches"
++(
++    cd "$source_dir"
++    git apply --whitespace=nowarn "$patch_dir"/*.patch
++)
+ mkdir "$source_dir/$vulkan_headers_dir" "$source_dir/$nv_codec_headers_dir"
+ tar -xzf "$vulkan_headers_archive" -C "$source_dir/$vulkan_headers_dir" --strip-components=1
+ tar -xzf "$nv_codec_headers_archive" -C "$source_dir/$nv_codec_headers_dir" --strip-components=1
+@@ -107,7 +112,11 @@
+         --enable-cuda \
+         --enable-nvdec \
+         --enable-libdrm \
+-        --enable-libdav1d
++        --enable-libdav1d \
++        --disable-decoder=adpcm_ima_citrix,adpcm_rhetorex,imm6,pcm_dvda,rw2 \
++        --disable-demuxer=astc,jpeg_mpf,ktx,mvr,image_rw2_pipe \
++        --disable-parser=rw2 \
++        --disable-bsf=jpegapp,lcevc_merge,setts,side_data,trim
+ )
+ 
+ make -C "$source_dir" -j "$build_jobs"
+@@ -153,6 +162,8 @@
+ license_dir="$install_prefix/share/licenses/ffmpeg"
+ mkdir -p "$license_dir"
+ cp "$source_dir/COPYING.LGPLv2.1" "$source_dir/LICENSE.md" "$license_dir/"
+-cp "$archive" "$nv_codec_headers_archive" "$license_dir/"
++cp "$archive" "$nv_codec_headers_archive" "$patch_dir"/*.patch "$license_dir/"
++cp "$source_dir/ffbuild/config.mak" "$source_dir/config.h" "$source_dir/config_components.h" "$license_dir/"
++cp "${BASH_SOURCE[0]}" "$license_dir/build-ffmpeg-runtime.sh"
+ printf '%s\n' "$ffmpeg_url" > "$license_dir/SOURCE"
+ printf '%s\n' "$ffmpeg_sha256" > "$license_dir/SHA256"
+--- a/skwd-wall/src/infrastructure/preview/stock.rs
++++ b/skwd-wall/src/infrastructure/preview/stock.rs
+@@ -5,9 +5,9 @@
+ use paper_control::{AnalysisManifest, TransitionAnalysis};
+ 
+ const STOCK_A: (&str, &[u8]) =
+-    ("Tori-Jade.webp", include_bytes!("../../../data/preview/Tori-Jade.webp"));
++    ("Void-Dusk.png", include_bytes!("../../../data/preview/Void-Dusk.png"));
+ const STOCK_B: (&str, &[u8]) =
+-    ("Flower-3.webp", include_bytes!("../../../data/preview/Flower-3.webp"));
++    ("Void-Meadow.png", include_bytes!("../../../data/preview/Void-Meadow.png"));
+ 
+ pub(crate) fn stock_pair(cache_dir: &str) -> Option<(String, String)> {
+     let dir = std::path::Path::new(cache_dir).join("transition-preview");
+@@ -30,15 +30,15 @@
+ }
+ 
+ const ANALYSIS_EXTENSION: &str = "analysis";
+-const TORI: Stock = Stock {
++const DUSK: Stock = Stock {
+     image: STOCK_A.1,
+-    manifest: include_bytes!("../../../data/preview/Tori-Jade/analysis.json"),
+-    maps: include_bytes!("../../../data/preview/Tori-Jade/maps.skm"),
++    manifest: include_bytes!("../../../data/preview/Void-Dusk/analysis.json"),
++    maps: include_bytes!("../../../data/preview/Void-Dusk/maps.skm"),
+ };
+-const FLOWER: Stock = Stock {
++const MEADOW: Stock = Stock {
+     image: STOCK_B.1,
+-    manifest: include_bytes!("../../../data/preview/Flower-3/analysis.json"),
+-    maps: include_bytes!("../../../data/preview/Flower-3/maps.skm"),
++    manifest: include_bytes!("../../../data/preview/Void-Meadow/analysis.json"),
++    maps: include_bytes!("../../../data/preview/Void-Meadow/maps.skm"),
+ };
+ 
+ fn write_asset(path: &Path, bytes: &[u8]) -> io::Result<()> {
+@@ -50,8 +50,8 @@
+ 
+ fn prepare(source: &Path) -> io::Result<PathBuf> {
+     let stock = match source.file_name().and_then(|name| name.to_str()) {
+-        Some(name) if name == STOCK_A.0 => &TORI,
+-        Some(name) if name == STOCK_B.0 => &FLOWER,
++        Some(name) if name == STOCK_A.0 => &DUSK,
++        Some(name) if name == STOCK_B.0 => &MEADOW,
+         _ => return Err(io::Error::new(io::ErrorKind::InvalidInput, "unknown preview image")),
+     };
+     write_asset(source, stock.image)?;
+--- a/skwd-wall/src/infrastructure/preview/stock_tests.rs
++++ b/skwd-wall/src/infrastructure/preview/stock_tests.rs
+@@ -15,6 +15,6 @@
+     let pair = analysis(from, to).unwrap();
+     pair.load(from, to, paper_control::SourceCheck::Content).unwrap();
+     assert_eq!(std::fs::read(from).unwrap(), STOCK_A.1);
+-    assert_eq!(std::fs::read(maps).unwrap(), TORI.maps);
++    assert_eq!(std::fs::read(maps).unwrap(), DUSK.maps);
+     assert!(paper_control::PreparedMaps::open(maps).is_ok());
+ }
+--- a/skwd-wall/src/main.rs
++++ b/skwd-wall/src/main.rs
+@@ -150,6 +150,7 @@
+ 
+     if args.arguments.first().is_some_and(|argument| argument == skwd_config::GPU_MIGRATE_ARG) {
+         shell::migrate_gpu();
++        shell::wind_down();
+         return;
+     }
+     let listener = shell::acquire_single_instance();
+--- a/skwd-wall/src/shell/launch.rs
++++ b/skwd-wall/src/shell/launch.rs
+@@ -6,7 +6,7 @@
+ 
+ pub(super) static UI_FONT_BYTES: &[u8] = include_bytes!("../../assets/RobotoCondensed-Bold-UI.ttf");
+ pub(super) static NERD_FONT_BYTES: &[u8] =
+-    include_bytes!("../../assets/SymbolsNerdFont-Regular.ttf");
++    include_bytes!("../../assets/Skwd-Experiment-Wall-Icons.ttf");
+ pub(super) static SIMPLIFIED_UI_FONT_BYTES: &[u8] =
+     include_bytes!("../../assets/RobotoCondensed-Bold-SC.ttf");
+ pub(super) static JAPANESE_UI_FONT_BYTES: &[u8] =
+--- a/skwd-wall/src/shell/tests.rs
++++ b/skwd-wall/src/shell/tests.rs
+@@ -101,7 +101,7 @@
+ #[test]
+ fn bundled_fonts() {
+     assert!(!UI_FONT_BYTES.is_empty());
+-    assert!(NERD_FONT_BYTES.len() > 100_000);
++    assert!(NERD_FONT_BYTES.starts_with(b"\0\x01\0\0"));
+ }
+ 
+ #[test]

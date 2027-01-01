@@ -1,0 +1,1672 @@
+diff --git a/configure b/configure
+index f5e1fbb71b0ab60c1442d6a4904767c353c2f1c8..e0fa0cf328754e1d3c5348d2e2afb223752da1f2 100755
+--- a/configure
++++ b/configure
+@@ -7304,7 +7304,8 @@ if enabled libmfx; then
+ fi
+ 
+ enabled libmodplug        && require_pkg_config libmodplug libmodplug libmodplug/modplug.h ModPlug_Load
+-enabled libmp3lame        && require "libmp3lame >= 3.98.3" lame/lame.h lame_set_VBR_quality -lmp3lame $libm_extralibs
++enabled libmp3lame        && { check_pkg_config libmp3lame "lame >= 3.98.3" lame/lame.h lame_set_VBR_quality ||
++                               require "libmp3lame >= 3.98.3" lame/lame.h lame_set_VBR_quality -lmp3lame $libm_extralibs; }
+ enabled libmpeghdec       && require_pkg_config libmpeghdec "mpeghdec >= 3.0.0" mpeghdec/mpeghdecoder.h mpeghdecoder_init
+ enabled libmysofa         && { check_pkg_config libmysofa libmysofa mysofa.h mysofa_neighborhood_init_withstepdefine ||
+                                require libmysofa mysofa.h mysofa_neighborhood_init_withstepdefine -lmysofa $zlib_extralibs; }
+diff --git a/libavcodec/alac.c b/libavcodec/alac.c
+index f91288e97c84ee95713e1fece8a8f215c6d76b85..88837717ef97751ae6de1f0dc9e3a7597a382e50 100644
+--- a/libavcodec/alac.c
++++ b/libavcodec/alac.c
+@@ -578,6 +578,10 @@ static av_cold int alac_decode_init(AVCodecContext * avctx)
+     }
+     avctx->bits_per_raw_sample = alac->sample_size;
+     avctx->sample_rate         = alac->sample_rate;
++    if (alac->sample_rate <= 0) {
++        av_log(avctx, AV_LOG_ERROR, "Invalid sample rate %d\n", alac->sample_rate);
++        return AVERROR_INVALIDDATA;
++    }
+ 
+     if (alac->channels < 1) {
+         av_log(avctx, AV_LOG_WARNING, "Invalid channel count\n");
+diff --git a/libavcodec/alsdec.c b/libavcodec/alsdec.c
+index 5378d01d43d75512c642556b4b6b66d274130d8e..c9c45d369f89a5a6e2f50e95ff6dd18c66c8ff57 100644
+--- a/libavcodec/alsdec.c
++++ b/libavcodec/alsdec.c
+@@ -1628,7 +1628,9 @@ static int read_diff_float_data(ALSDecContext *ctx, unsigned int ra_frame) {
+ 
+                 sign = pcm_sf.sign;
+                 e = pcm_sf.exp;
+-                mantissa = (pcm_sf.mant | 0x800000) + raw_mantissa[c][i];
++                mantissa = pcm_sf.mant | 0x800000;
++                if (highest_byte)
++                    mantissa += raw_mantissa[c][i];
+ 
+                 while(mantissa >= 0x1000000) {
+                     e++;
+@@ -1640,7 +1642,7 @@ static int read_diff_float_data(ALSDecContext *ctx, unsigned int ra_frame) {
+ 
+                 tmp_32 = (sign << 31) | ((e + EXP_BIAS) << 23) | (mantissa);
+                 ctx->raw_samples[c][i] = tmp_32;
+-            } else {
++            } else if (partA_flag) {
+                 ctx->raw_samples[c][i] = raw_mantissa[c][i];
+             }
+         }
+diff --git a/libavcodec/bmvaudio.c b/libavcodec/bmvaudio.c
+index fc211732bbb148bf0eb65eba239fcf986e0f507e..70b81a0b59112148450b6b83d093aab779d604e2 100644
+--- a/libavcodec/bmvaudio.c
++++ b/libavcodec/bmvaudio.c
+@@ -35,6 +35,8 @@ static av_cold int bmv_aud_decode_init(AVCodecContext *avctx)
+     av_channel_layout_uninit(&avctx->ch_layout);
+     avctx->ch_layout      = (AVChannelLayout)AV_CHANNEL_LAYOUT_STEREO;
+     avctx->sample_fmt     = AV_SAMPLE_FMT_S16;
++    if (!avctx->sample_rate)
++        avctx->sample_rate = 22050;
+ 
+     return 0;
+ }
+diff --git a/libavcodec/bsf.h b/libavcodec/bsf.h
+index 9bde9a41b810f2ebdbcd5247a83edf9ffe3a07a1..407927f9881e6f4008ac4fcbb2c8ed6a7b4ea5a4 100644
+--- a/libavcodec/bsf.h
++++ b/libavcodec/bsf.h
+@@ -567,7 +567,7 @@ int av_bsf_graph_config(AVBitStreamFilterGraph *graphctx, void *log_ctx);
+  * Get the index of the source filter in the filtergraph that reported needing
+  * input more urgently.
+  *
+- * @return the index value of a source filter in the filtergraph, or AVERROR(EOF)
++ * @return the index value of a source filter in the filtergraph, or AVERROR_EOF
+  *         if no source is accepting more packets.
+  */
+ int av_bsf_graph_source_needs_input(const AVBitStreamFilterGraph *graph);
+@@ -624,7 +624,7 @@ int av_bsf_source_parameters_set(AVBitStreamFilterContext *ctx, const AVCodecPar
+  *
+  * @param buffer_src  pointer to a source filter context
+  * @param packet      a packet, or NULL to mark EOF
+- * @param flags       a combination of AV_BSF_FLAG_*
++ * @param flags       a combination of AV_BSF_SOURCE_FLAG_*
+  * @return            >= 0 in case of success, a negative AVERROR code
+  *                    in case of failure
+  */
+@@ -633,7 +633,7 @@ int av_bsf_source_add_packet(AVBitStreamFilterContext *ctx, AVPacket *pkt, int f
+ 
+ /**
+  * Returns 0 or a negative AVERROR code. Currently, this will only ever
+- * return AVERROR(EOF), to indicate that the buffer source has been closed,
++ * return AVERROR_EOF, to indicate that the buffer source has been closed,
+  * either as a result of av_bsf_source_close(), or because the downstream
+  * filter is no longer accepting new data.
+  */
+diff --git a/libavcodec/bsf/source.c b/libavcodec/bsf/source.c
+index cbc8c138b8c0f999c72caadff897631f742a295f..2065cc92e6ba88ac6301552cb46f84c439b80282 100644
+--- a/libavcodec/bsf/source.c
++++ b/libavcodec/bsf/source.c
+@@ -131,7 +131,7 @@ int av_bsf_source_get_status(AVBitStreamFilterContext *ctx)
+     if (!s->eof && ff_bsf_outlink_get_status(ctx->outputs[0]))
+         s->eof = 1;
+ 
+-    return s->eof ? AVERROR(EOF) : 0;
++    return s->eof ? AVERROR_EOF : 0;
+ }
+ 
+ static av_cold int preinit(AVBitStreamFilterContext *ctx)
+diff --git a/libavcodec/bsfgraph.c b/libavcodec/bsfgraph.c
+index 850b1a84563e715e1dcf5aa5cc9ee4e879089087..a06d73d43eca65a88436726d035e7c81cb6953dd 100644
+--- a/libavcodec/bsfgraph.c
++++ b/libavcodec/bsfgraph.c
+@@ -384,13 +384,13 @@ int av_bsf_graph_source_needs_input(const AVBitStreamFilterGraph *graph)
+ {
+     const FFBitStreamFilterGraph *graphi = cffbsffiltergraph(graph);
+     int nb_requests, nb_requests_max = -1;
+-    int best_input = AVERROR(EOF);
++    int best_input = AVERROR_EOF;
+ 
+     for (int i = 0; i < graphi->source_links_count; i++) {
+         const BitStreamFilterLinkInternal *sourcei = graphi->source_links[i];
+         const AVBitStreamFilterLink *source = &sourcei->l;
+ 
+-        if (av_bsf_source_get_status(source->src) == AVERROR(EOF))
++        if (av_bsf_source_get_status(source->src) == AVERROR_EOF)
+             continue;
+ 
+         nb_requests = ff_bsf_source_get_nb_failed_requests(source->src);
+diff --git a/libavcodec/cbs_av1.h b/libavcodec/cbs_av1.h
+index 874f64561ffdd3a2115a5d4cf3f51fc021d79969..7b1dd813cba8cb19165fb7aa51fd69d3d4d47b84 100644
+--- a/libavcodec/cbs_av1.h
++++ b/libavcodec/cbs_av1.h
+@@ -224,10 +224,10 @@ typedef struct AV1RawFrameHeader {
+     uint8_t uniform_tile_spacing_flag;
+     uint8_t tile_cols_log2;
+     uint8_t tile_rows_log2;
+-    uint8_t tile_start_col_sb[AV1_MAX_TILE_COLS];
+-    uint8_t tile_start_row_sb[AV1_MAX_TILE_COLS];
++    uint16_t tile_start_col_sb[AV1_MAX_TILE_COLS];
++    uint16_t tile_start_row_sb[AV1_MAX_TILE_COLS];
+     uint8_t width_in_sbs_minus_1[AV1_MAX_TILE_COLS];
+-    uint8_t height_in_sbs_minus_1[AV1_MAX_TILE_ROWS];
++    uint16_t height_in_sbs_minus_1[AV1_MAX_TILE_ROWS];
+     uint16_t context_update_tile_id;
+     uint8_t tile_size_bytes_minus1;
+ 
+diff --git a/libavcodec/cbs_h264.c b/libavcodec/cbs_h264.c
+index 8b5a7c71fa5d66fc26ac4fe28ddabf80239261b0..f009e21f53aadf38a56d19972e10b701188de7a4 100644
+--- a/libavcodec/cbs_h264.c
++++ b/libavcodec/cbs_h264.c
+@@ -259,6 +259,7 @@ static int cbs_h264_split_fragment(CodedBitstreamContext *ctx,
+     int err;
+ 
+     av_assert0(frag->data && frag->nb_units == 0);
++    h2645->nb_sei_messages = 0;
+     if (frag->data_size == 0)
+         return 0;
+ 
+diff --git a/libavcodec/cbs_h2645.h b/libavcodec/cbs_h2645.h
+index 4b11845644ceffd5e12c890e341d9b3475a376a3..42fe368522723b4558c80758e573667a43f59dfa 100644
+--- a/libavcodec/cbs_h2645.h
++++ b/libavcodec/cbs_h2645.h
+@@ -31,6 +31,8 @@ typedef struct CodedBitstreamH2645Context {
+     int nal_length_size;
+     // Packet reader.
+     H2645Packet read_packet;
++    // Number of SEI messages read from the current fragment.
++    int nb_sei_messages;
+ } CodedBitstreamH2645Context;
+ 
+ struct GetBitContext;
+diff --git a/libavcodec/cbs_h265.c b/libavcodec/cbs_h265.c
+index 5d6718dfa13a6b3700cdc498e5bb1450b47c22e3..578ba6da5067cd28b2e0d77929fb1ce6ad022e39 100644
+--- a/libavcodec/cbs_h265.c
++++ b/libavcodec/cbs_h265.c
+@@ -269,6 +269,7 @@ static int cbs_h265_split_fragment(CodedBitstreamContext *ctx,
+     int err;
+ 
+     av_assert0(frag->data && frag->nb_units == 0);
++    h2645->nb_sei_messages = 0;
+     if (frag->data_size == 0)
+         return 0;
+ 
+diff --git a/libavcodec/cbs_h266.c b/libavcodec/cbs_h266.c
+index f0782c814b9e692cebddc17bcee3ce8282e0c222..bf2bb5150bca23b6c4d1057c57d167abf0342193 100644
+--- a/libavcodec/cbs_h266.c
++++ b/libavcodec/cbs_h266.c
+@@ -260,6 +260,7 @@ static int cbs_h266_split_fragment(CodedBitstreamContext *ctx,
+     int err;
+ 
+     av_assert0(frag->data && frag->nb_units == 0);
++    h2645->nb_sei_messages = 0;
+     if (frag->data_size == 0)
+         return 0;
+ 
+@@ -731,6 +732,7 @@ static av_cold void cbs_h266_flush(CodedBitstreamContext *ctx)
+     for (int i = 0; i < FF_ARRAY_ELEMS(h266->pps); i++)
+         av_refstruct_unref(&h266->pps[i]);
+     av_refstruct_unref(&h266->ph_ref);
++    h266->ph = NULL;
+ }
+ 
+ static av_cold void cbs_h266_close(CodedBitstreamContext *ctx)
+diff --git a/libavcodec/cbs_h266.h b/libavcodec/cbs_h266.h
+index 4833048479bc3e4d8a43dea4cbb7edb2500cee9f..f0fd59f22281a2a7dafa9c8437337d91311b30cd 100644
+--- a/libavcodec/cbs_h266.h
++++ b/libavcodec/cbs_h266.h
+@@ -510,10 +510,10 @@ typedef struct H266RawPPS {
+     uint16_t pps_conf_win_bottom_offset;
+ 
+     uint8_t  pps_scaling_window_explicit_signalling_flag;
+-    int16_t  pps_scaling_win_left_offset;
+-    int16_t  pps_scaling_win_right_offset;
+-    int16_t  pps_scaling_win_top_offset;
+-    int16_t  pps_scaling_win_bottom_offset;
++    int32_t  pps_scaling_win_left_offset;
++    int32_t  pps_scaling_win_right_offset;
++    int32_t  pps_scaling_win_top_offset;
++    int32_t  pps_scaling_win_bottom_offset;
+ 
+     uint8_t  pps_output_flag_present_flag;
+     uint8_t  pps_no_pic_partition_flag;
+diff --git a/libavcodec/cbs_h266_syntax_template.c b/libavcodec/cbs_h266_syntax_template.c
+index 99c35873a80dc81a63ea9ea9436429415da49903..0415d856a0b2255f153604debfcb8cab3f3c118e 100644
+--- a/libavcodec/cbs_h266_syntax_template.c
++++ b/libavcodec/cbs_h266_syntax_template.c
+@@ -1828,6 +1828,15 @@ static int FUNC(pps) (CodedBitstreamContext *ctx, RWContext *rw,
+         se(pps_scaling_win_bottom_offset,
+            -current->pps_pic_height_in_luma_samples * 15 / sub_height_c,
+            current->pps_pic_height_in_luma_samples / sub_height_c);
++        if (sub_width_c *
++            (current->pps_scaling_win_left_offset +
++             current->pps_scaling_win_right_offset) >=
++            current->pps_pic_width_in_luma_samples ||
++            sub_height_c *
++            (current->pps_scaling_win_top_offset +
++             current->pps_scaling_win_bottom_offset) >=
++            current->pps_pic_height_in_luma_samples)
++            return AVERROR_INVALIDDATA;
+     } else {
+         infer(pps_scaling_win_left_offset, current->pps_conf_win_left_offset);
+         infer(pps_scaling_win_right_offset, current->pps_conf_win_right_offset);
+@@ -2310,6 +2319,12 @@ static int FUNC(pps) (CodedBitstreamContext *ctx, RWContext *rw,
+         CHECK(FUNC(extension_data) (ctx, rw, &current->extension_data));
+ 
+     CHECK(FUNC(rbsp_trailing_bits) (ctx, rw));
++
++    if (h266->ph &&
++        h266->ph->ph_pic_parameter_set_id == current->pps_pic_parameter_set_id) {
++        av_refstruct_unref(&h266->ph_ref);
++        h266->ph = NULL;
++    }
+     return 0;
+ }
+ 
+diff --git a/libavcodec/cbs_lcevc_syntax_template.c b/libavcodec/cbs_lcevc_syntax_template.c
+index cfc7a5c0dafb6a4b4e60fbfdce7f4fbf3b87ef83..1c7aeb63ddc080236b57896cc93af83659287cb7 100644
+--- a/libavcodec/cbs_lcevc_syntax_template.c
++++ b/libavcodec/cbs_lcevc_syntax_template.c
+@@ -288,20 +288,21 @@ LCEVC_BLOCK_FUNC(encoded_data, (CodedBitstreamContext *ctx, RWContext *rw,
+     CHECK(FUNC(byte_alignment)(ctx, rw));
+ 
+ #ifdef READ
+-    if (!ff_cbs_h2645_read_more_rbsp_data(rw))
+-        return AVERROR_INVALIDDATA;
+-
+     int pos = get_bits_count(rw) - start;
+     int len = state->payload_size;
+ 
++    // The process block is size-delimited and may contain only chunk flags,
++    // with no residual data when all chunks are empty.
+     current->data_offset = get_bits_count(rw) / 8;
+     current->data_size = len - pos / 8;
+     skip_bits_long(rw, current->data_size * 8);
+ #else
+-    err = ff_cbs_h2645_write_slice_data(ctx, rw, current->data,
+-                                     current->data_size, 0);
+-    if (err < 0)
+-        return err;
++    if (current->data_size) {
++        err = ff_cbs_h2645_write_slice_data(ctx, rw, current->data,
++                                            current->data_size, 0);
++        if (err < 0)
++            return err;
++    }
+ #endif
+ 
+     av_refstruct_replace(&current->sc, priv->sc);
+diff --git a/libavcodec/cbs_sei.c b/libavcodec/cbs_sei.c
+index 4f04b9ff83d991d33b3b2278ec675fe155b2992d..43e193fb007199aafd6de89d2542b9d55dc6a303 100644
+--- a/libavcodec/cbs_sei.c
++++ b/libavcodec/cbs_sei.c
+@@ -25,6 +25,8 @@
+ #include "cbs_sei.h"
+ #include "libavutil/refstruct.h"
+ 
++#define MAX_FRAGMENT_SEI_MESSAGES 1024
++
+ #define HEADER(name) do { \
+         ff_cbs_trace_header(ctx, name); \
+     } while (0)
+diff --git a/libavcodec/cbs_sei_syntax_template.c b/libavcodec/cbs_sei_syntax_template.c
+index 4fc3061728ceb680ef706765be2182bd8e00106e..a8d78f202710e45ffa02131c58703b9ac4a92b06 100644
+--- a/libavcodec/cbs_sei_syntax_template.c
++++ b/libavcodec/cbs_sei_syntax_template.c
+@@ -429,6 +429,8 @@ int FUNC(message_list)(CodedBitstreamContext *ctx, RWContext *rw,
+     int err, k;
+ 
+ #ifdef READ
++    CodedBitstreamH2645Context *h2645 = ctx->priv_data;
++
+     for (k = 0;; k++) {
+         uint32_t payload_type = 0;
+         uint32_t payload_size = 0;
+@@ -461,6 +463,12 @@ int FUNC(message_list)(CodedBitstreamContext *ctx, RWContext *rw,
+                             get_bits_count(rw) + 8 * payload_size));
+         skip_bits_long(&payload_gbc, get_bits_count(rw));
+ 
++        if (h2645->nb_sei_messages++ >= MAX_FRAGMENT_SEI_MESSAGES) {
++            av_log(ctx->log_ctx, AV_LOG_ERROR,
++                   "Too many SEI messages in a fragment.\n");
++            return AVERROR_PATCHWELCOME;
++        }
++
+         CHECK(ff_cbs_sei_list_add(current));
+         message = &current->messages[k];
+ 
+diff --git a/libavcodec/decode.c b/libavcodec/decode.c
+index c9ec6a49e2d865f5891b8eeddadfa27a9fffde9d..06005dbf08154bb0a11360a71a19c320c558ad61 100644
+--- a/libavcodec/decode.c
++++ b/libavcodec/decode.c
+@@ -2426,6 +2426,11 @@ av_cold void ff_decode_flush_buffers(AVCodecContext *avctx)
+ 
+     dc->nb_draining_errors = 0;
+     dc->draining_started   = 0;
++
++#if CONFIG_LIBLCEVC_DEC
++    if (!avci->is_frame_mt)
++        ff_lcevc_flush(dc->lcevc.ctx);
++#endif
+ }
+ 
+ av_cold AVCodecInternal *ff_decode_internal_alloc(void)
+diff --git a/libavcodec/hevc/hevcdec.c b/libavcodec/hevc/hevcdec.c
+index 95932563f1b3e7f1a4a15d39a4642aec7bdd29d9..6dc2dc0eecf0ca7e0a36f559dba6439b4c3cb75c 100644
+--- a/libavcodec/hevc/hevcdec.c
++++ b/libavcodec/hevc/hevcdec.c
+@@ -4463,6 +4463,7 @@ static av_cold void hevc_decode_flush(AVCodecContext *avctx)
+ {
+     HEVCContext *s = avctx->priv_data;
+     ff_hevc_flush_dpb(s);
++    av_container_fifo_drain(s->output_fifo, av_container_fifo_can_read(s->output_fifo));
+     ff_hevc_reset_sei(&s->sei);
+     ff_dovi_ctx_flush(&s->dovi_ctx);
+     av_buffer_unref(&s->rpu_buf);
+diff --git a/libavcodec/hevc/mvs.c b/libavcodec/hevc/mvs.c
+index 937c7cf753e2e69c6f4b1f920e97abf62cd82e39..7648d5bcfc1d485a42f2352fbe04568c83ba313b 100644
+--- a/libavcodec/hevc/mvs.c
++++ b/libavcodec/hevc/mvs.c
+@@ -224,7 +224,7 @@ static int temporal_luma_motion_vector(const HEVCContext *s, const HEVCSPS *sps,
+     const MvField *tab_mvf;
+     MvField temp_col;
+     int x, y, x_pu, y_pu;
+-    int min_pu_width = sps->min_pu_width;
++    int min_pu_width, log2_min_pu_size;
+     int availableFlagLXCol = 0;
+     int colPic;
+ 
+@@ -237,6 +237,8 @@ static int temporal_luma_motion_vector(const HEVCContext *s, const HEVCSPS *sps,
+ 
+     tab_mvf = ref->tab_mvf;
+     colPic  = ref->poc;
++    min_pu_width     = ref->pps->sps->min_pu_width;
++    log2_min_pu_size = ref->pps->sps->log2_min_pu_size;
+ 
+     //bottom right collocated motion vector
+     x = x0 + nPbW;
+@@ -250,8 +252,8 @@ static int temporal_luma_motion_vector(const HEVCContext *s, const HEVCSPS *sps,
+         y                 &= ~15;
+         if (s->avctx->active_thread_type == FF_THREAD_FRAME)
+             ff_progress_frame_await(&ref->tf, y);
+-        x_pu               = x >> sps->log2_min_pu_size;
+-        y_pu               = y >> sps->log2_min_pu_size;
++        x_pu               = x >> log2_min_pu_size;
++        y_pu               = y >> log2_min_pu_size;
+         temp_col           = TAB_MVF(x_pu, y_pu);
+         availableFlagLXCol = DERIVE_TEMPORAL_COLOCATED_MVS;
+     }
+@@ -264,8 +266,8 @@ static int temporal_luma_motion_vector(const HEVCContext *s, const HEVCSPS *sps,
+         y                 &= ~15;
+         if (s->avctx->active_thread_type == FF_THREAD_FRAME)
+             ff_progress_frame_await(&ref->tf, y);
+-        x_pu               = x >> sps->log2_min_pu_size;
+-        y_pu               = y >> sps->log2_min_pu_size;
++        x_pu               = x >> log2_min_pu_size;
++        y_pu               = y >> log2_min_pu_size;
+         temp_col           = TAB_MVF(x_pu, y_pu);
+         availableFlagLXCol = DERIVE_TEMPORAL_COLOCATED_MVS;
+     }
+diff --git a/libavcodec/hevc/ps.c b/libavcodec/hevc/ps.c
+index 3341458379fb597495c792dd35fe8ccf2ecf9813..9acfff925e343196a79404cc345a4a5b1bcb7438 100644
+--- a/libavcodec/hevc/ps.c
++++ b/libavcodec/hevc/ps.c
+@@ -579,7 +579,7 @@ static int decode_vps_ext(GetBitContext *gb, AVCodecContext *avctx, HEVCVPS *vps
+ 
+     if (get_bits1(gb)) { /* vps_nuh_layer_id_present_flag */
+         int layer_id_in_nuh = get_bits(gb, 6);
+-        if (layer_id_in_nuh >= FF_ARRAY_ELEMS(vps->layer_idx)) {
++        if (!layer_id_in_nuh || layer_id_in_nuh >= FF_ARRAY_ELEMS(vps->layer_idx)) {
+             av_log(avctx, AV_LOG_ERROR, "Invalid layer_id_in_nuh[1]: %d\n",
+                    layer_id_in_nuh);
+             return AVERROR_INVALIDDATA;
+diff --git a/libavcodec/imc.c b/libavcodec/imc.c
+index 014f9bbfaa721a88133fcae30121d30c48b497f2..cda72d2be9e859fbb58639fca3de2746d4fdcf67 100644
+--- a/libavcodec/imc.c
++++ b/libavcodec/imc.c
+@@ -192,6 +192,11 @@ static av_cold int imc_decode_init(AVCodecContext *avctx)
+     static AVOnce init_static_once = AV_ONCE_INIT;
+     float scale = 1.0f / (16384);
+ 
++    if (avctx->sample_rate <= 0) {
++        av_log(avctx, AV_LOG_ERROR, "Invalid sample rate %d\n", avctx->sample_rate);
++        return AVERROR(EINVAL);
++    }
++
+     if (avctx->codec_id == AV_CODEC_ID_IAC && avctx->sample_rate > 96000) {
+         av_log(avctx, AV_LOG_ERROR,
+                "Strange sample rate of %i, file likely corrupt or "
+diff --git a/libavcodec/itut35.c b/libavcodec/itut35.c
+index b41d41406d189ec3900fe890436a8468cd8a6721..a1e05251a8cc15c8c73188feea43070100b6d3e2 100644
+--- a/libavcodec/itut35.c
++++ b/libavcodec/itut35.c
+@@ -64,7 +64,7 @@ int ff_itut_t35_parse_buffer(FFITUTT35 *const itut_t35, const uint8_t *buf,
+             provider_oriented_code = bytestream2_get_be32u(&gb);
+             switch (provider_oriented_code) {
+             case MKBETAG('D', 'T', 'G', '1'): // afd_data
+-                if (bytestream2_get_bytes_left(&gb) < 2)
++                if (bytestream2_get_bytes_left(&gb) < 1)
+                     return AVERROR_INVALIDDATA;
+                 if (!(bytestream2_get_byteu(&gb) & 0x40)) // active_format_flag
+                     return 0; //ignore
+diff --git a/libavcodec/lcevc_parser.c b/libavcodec/lcevc_parser.c
+index 6a49cf29de8473129373f52aaec7527745e299c2..5d9e43c5943402b8e1c9082155f8d8b9d39611ef 100644
+--- a/libavcodec/lcevc_parser.c
++++ b/libavcodec/lcevc_parser.c
+@@ -138,10 +138,10 @@ static int parse_nal_unit(AVCodecParserContext *s, AVCodecContext *avctx,
+                 tile_dimensions_type = get_bits(&gb, 2);
+                 skip_bits(&gb, 4);
+                 if (processed_planes_type_flag)
+-                    skip_bits(&gb, 4);
++                    skip_bits(&gb, 8);
+                 if (temporal_step_width_modifier_signalled_flag)
+                     skip_bits(&gb, 8);
+-                if (upsample_type)
++                if (upsample_type == 4)
+                     skip_bits_long(&gb, 64);
+                 if (level1_filtering_signalled_flag)
+                     skip_bits(&gb, 8);
+diff --git a/libavcodec/lcevcdec.c b/libavcodec/lcevcdec.c
+index 3ce50af47e8263c5e49fc833339125fc2f41a310..40bb3d246baae22428aa92cf19ac6042bef34a51 100644
+--- a/libavcodec/lcevcdec.c
++++ b/libavcodec/lcevcdec.c
+@@ -169,6 +169,17 @@ static int lcevc_flush_pictures(FFLCEVCContext *lcevc)
+     return 0;
+ }
+ 
++void ff_lcevc_flush(FFLCEVCContext *lcevc)
++{
++    if (!lcevc || lcevc->initialized != FF_LCEVCDEC_INIT)
++        return;
++
++    if (LCEVC_FlushDecoder(lcevc->decoder) != LCEVC_Success ||
++        LCEVC_SynchronizeDecoder(lcevc->decoder, 0) != LCEVC_Success ||
++        lcevc_flush_pictures(lcevc) < 0)
++        av_log(lcevc, AV_LOG_ERROR, "Failed to flush LCEVC decoder\n");
++}
++
+ static int lcevc_send_frame(FFLCEVCFrame *frame_ctx, const AVFrame *in)
+ {
+     FFLCEVCContext *lcevc = frame_ctx->lcevc;
+@@ -606,11 +617,12 @@ int ff_lcevc_alloc(FFLCEVCContext **plcevc, AVDictionary **options, int loglevel
+ 
+     ret = av_opt_set_dict2(lcevc, options, 0);
+     if (ret < 0)
+-        return ret;
++        goto fail;
+ 
+     if (t = av_dict_iterate(*options, NULL)) {
+         av_log(NULL, AV_LOG_FATAL, "liblcevc-dec option %s not found.\n", t->key);
+-        return AVERROR_OPTION_NOT_FOUND;
++        ret = AVERROR_OPTION_NOT_FOUND;
++        goto fail;
+     }
+ 
+     lcevc->frag = av_mallocz(sizeof(*lcevc->frag));
+diff --git a/libavcodec/lcevcdec.h b/libavcodec/lcevcdec.h
+index 91b58d15a586b866061357c284ee353aa933e44c..0419a078b23480f5aaf6c38c97c711f1623cfa97 100644
+--- a/libavcodec/lcevcdec.h
++++ b/libavcodec/lcevcdec.h
+@@ -65,6 +65,7 @@ typedef struct FFLCEVCFrame {
+ 
+ int ff_lcevc_alloc(FFLCEVCContext **plcevc, AVDictionary **options, int loglevel);
+ int ff_lcevc_process(void *logctx, struct AVFrame *frame);
++void ff_lcevc_flush(FFLCEVCContext *lcevc);
+ int ff_lcevc_parse_frame(FFLCEVCContext *lcevc, const struct AVFrame *frame,
+                          enum AVPixelFormat *format, enum AVPixelFormat *base_format,
+                          int *width, int *height);
+diff --git a/libavcodec/libspeexdec.c b/libavcodec/libspeexdec.c
+index 46f65ab075c663e6ab43d0df83b6eda5ed3d8b0a..54c1e5f6bd77af0a7196148688045dc802562801 100644
+--- a/libavcodec/libspeexdec.c
++++ b/libavcodec/libspeexdec.c
+@@ -94,6 +94,10 @@ static av_cold int libspeex_decode_init(AVCodecContext *avctx)
+     s->frame_size      =  160 << spx_mode;
+     if (!avctx->sample_rate)
+         avctx->sample_rate = 8000 << spx_mode;
++    if (avctx->sample_rate <= 0) {
++        av_log(avctx, AV_LOG_ERROR, "Invalid sample rate: %d\n", avctx->sample_rate);
++        return AVERROR_INVALIDDATA;
++    }
+ 
+     if (channels < 1 || channels > 2) {
+         /* libspeex can handle mono or stereo if initialized as stereo */
+diff --git a/libavcodec/libsvtav1.c b/libavcodec/libsvtav1.c
+index 1e5732f45d66324e97b199292a9d6b522a45c746..e01e59d12cd7cf094d6556381f9f160bf9c0fba3 100644
+--- a/libavcodec/libsvtav1.c
++++ b/libavcodec/libsvtav1.c
+@@ -38,6 +38,7 @@
+ #include "libavutil/pixdesc.h"
+ #include "libavutil/avassert.h"
+ 
++#include "av1_parse.h"
+ #include "codec_internal.h"
+ #include "dovi_rpu.h"
+ #include "encode.h"
+@@ -645,6 +646,38 @@ static AVBufferRef *get_output_ref(AVCodecContext *avctx, SvtContext *svt_enc, i
+     return av_buffer_pool_get(svt_enc->pool);
+ }
+ 
++/* Check whether a temporal unit marked EB_AV1_NON_REF_PICTURE contains at most
++ * one frame (and no sequence header). SVT-AV1 packs hidden reference frames
++ * ahead of the shown frame into the same temporal unit while keeping only the
++ * shown frame's pic_type, so multi-frame packets are not disposable.
++ */
++static int svt_pkt_is_disposable(const uint8_t *buf, int size)
++{
++    int nb_frames = 0;
++
++    while (size > 0) {
++        int64_t obu_size;
++        int start_pos, type, temporal_id, spatial_id;
++        int len = parse_obu_header(buf, size, &obu_size, &start_pos,
++                                   &type, &temporal_id, &spatial_id);
++        if (len <= 0)
++            return 0;
++
++        if (type == AV1_OBU_SEQUENCE_HEADER)
++            return 0;
++
++        if (type == AV1_OBU_FRAME || type == AV1_OBU_FRAME_HEADER) {
++            if (++nb_frames > 1)
++                return 0;
++        }
++
++        buf  += len;
++        size -= len;
++    }
++
++    return 1;
++}
++
+ static int eb_receive_packet(AVCodecContext *avctx, AVPacket *pkt)
+ {
+     SvtContext  *svt_enc = avctx->priv_data;
+@@ -750,7 +783,9 @@ static int eb_receive_packet(AVCodecContext *avctx, AVPacket *pkt)
+         break;
+     }
+ 
+-    if (headerPtr->pic_type == EB_AV1_NON_REF_PICTURE)
++    if (headerPtr->pic_type == EB_AV1_NON_REF_PICTURE &&
++        !(headerPtr->flags & EB_BUFFERFLAG_IS_ALT_REF) &&
++        svt_pkt_is_disposable(pkt->data, pkt->size))
+         pkt->flags |= AV_PKT_FLAG_DISPOSABLE;
+ 
+ #if !(SVT_AV1_CHECK_VERSION(2, 0, 0))
+diff --git a/libavcodec/libx265.c b/libavcodec/libx265.c
+index 0ec4f87f5fb4ba264e179ebb65e99a98ef04b31f..a6738aaa9b523acad5ba8b9ffe157ca44a16f7d4 100644
+--- a/libavcodec/libx265.c
++++ b/libavcodec/libx265.c
+@@ -608,6 +608,11 @@ static av_cold int libx265_encode_init(AVCodecContext *avctx)
+         return AVERROR_INVALIDDATA;
+     }
+ 
++    /* x265 may adjust the B-frame settings when opening the encoder */
++    ctx->api->encoder_parameters(ctx->encoder, ctx->params);
++    avctx->has_b_frames = ctx->params->bframes ?
++                          ctx->params->bBPyramid ? 2 : 1 : 0;
++
+     if (avctx->flags & AV_CODEC_FLAG_GLOBAL_HEADER) {
+         x265_nal *nal;
+         int nnal;
+diff --git a/libavcodec/mpegaudiodec_template.c b/libavcodec/mpegaudiodec_template.c
+index b146307dd961e4d484b4d777120e72288009edb8..b7e5a70c04c46379672b7bfa3abb298ec68c4c75 100644
+--- a/libavcodec/mpegaudiodec_template.c
++++ b/libavcodec/mpegaudiodec_template.c
+@@ -285,6 +285,11 @@ static av_cold int decode_ctx_init(AVCodecContext *avctx, MPADecodeContext *s)
+ {
+     static AVOnce init_static_once = AV_ONCE_INIT;
+ 
++    if (avctx->codec_id == AV_CODEC_ID_AHX && avctx->sample_rate <= 0) {
++        av_log(avctx, AV_LOG_ERROR, "Sample rate must be set for AHX\n");
++        return AVERROR(EINVAL);
++    }
++
+     s->avctx = avctx;
+ 
+ #if USE_FLOATS
+diff --git a/libavcodec/nvenc.c b/libavcodec/nvenc.c
+index 6e7331405f379f754d4897755a7e3f697744a873..b73c96b575c1239513be954b246674a8a0aa19c5 100644
+--- a/libavcodec/nvenc.c
++++ b/libavcodec/nvenc.c
+@@ -1780,10 +1780,10 @@ static av_cold int nvenc_setup_encoder(AVCodecContext *avctx)
+         }
+     }
+ 
+-    if (avctx->gop_size > 0) {
++    if (avctx->gop_size > 1) {
+         // only overwrite preset if a GOP size was selected as input
+         ctx->encode_config.gopLength = avctx->gop_size;
+-    } else if (avctx->gop_size == 0) {
++    } else if (avctx->gop_size >= 0) {
+         ctx->encode_config.frameIntervalP = 0;
+         ctx->encode_config.gopLength = 1;
+     }
+diff --git a/libavcodec/prores_raw_parser.c b/libavcodec/prores_raw_parser.c
+index c75c3a30d4eee62a7c09c7386395d26c62c15c85..6b91be4f4ee055ea971ff450cbcf5876b5131921 100644
+--- a/libavcodec/prores_raw_parser.c
++++ b/libavcodec/prores_raw_parser.c
+@@ -28,6 +28,10 @@ static int prores_raw_parse(AVCodecParserContext *s, AVCodecContext *avctx,
+ {
+     GetByteContext gb;
+ 
++    /* This parser only performs analysis */
++    *poutbuf      = buf;
++    *poutbuf_size = buf_size;
++
+     switch (avctx->codec_tag) {
+     case 0:
+         break;
+@@ -77,10 +81,6 @@ static int prores_raw_parse(AVCodecParserContext *s, AVCodecContext *avctx,
+     s->field_order = AV_FIELD_PROGRESSIVE;
+     s->picture_structure = AV_PICTURE_STRUCTURE_FRAME;
+ 
+-    /* This parser only performs analysis */
+-    *poutbuf      = buf;
+-    *poutbuf_size = buf_size;
+-
+     return buf_size;
+ }
+ 
+diff --git a/libavcodec/proresenc_anatoliy.c b/libavcodec/proresenc_anatoliy.c
+index d8c5a48300455413c16a98a7c560c58f75f31fdc..ffcb547fae399c9e7259fba14bd21ce4910a3fd0 100644
+--- a/libavcodec/proresenc_anatoliy.c
++++ b/libavcodec/proresenc_anatoliy.c
+@@ -480,13 +480,14 @@ static av_always_inline int encode_alpha_slice_data(AVCodecContext *avctx, int8_
+     }
+ }
+ 
+-static inline void subimage_with_fill_template(const uint16_t *src, unsigned x, unsigned y,
+-                                               unsigned stride, unsigned width, unsigned height, uint16_t *dst,
++static inline void subimage_with_fill_template(const uint16_t *src, int x, int y,
++                                               ptrdiff_t stride, unsigned width, unsigned height, uint16_t *dst,
+                                                unsigned dst_width, unsigned dst_height, int is_alpha_plane,
+                                                int is_interlaced, int is_top_field)
+ {
+     int box_width = FFMIN(width - x, dst_width);
+-    int i, j, src_stride, box_height;
++    int i, j, box_height;
++    ptrdiff_t src_stride;
+     uint16_t last_pix, *last_line;
+ 
+     if (!is_interlaced) {
+@@ -529,7 +530,7 @@ static inline void subimage_with_fill_template(const uint16_t *src, unsigned x,
+ }
+ 
+ static void subimage_with_fill(const uint16_t *src, unsigned x, unsigned y,
+-        unsigned stride, unsigned width, unsigned height, uint16_t *dst,
++        ptrdiff_t stride, unsigned width, unsigned height, uint16_t *dst,
+         unsigned dst_width, unsigned dst_height, int is_interlaced, int is_top_field)
+ {
+     subimage_with_fill_template(src, x, y, stride, width, height, dst, dst_width, dst_height, 0, is_interlaced, is_top_field);
+@@ -537,7 +538,7 @@ static void subimage_with_fill(const uint16_t *src, unsigned x, unsigned y,
+ 
+ /* reorganize alpha data and convert 10b -> 16b */
+ static void subimage_alpha_with_fill(const uint16_t *src, unsigned x, unsigned y,
+-                               unsigned stride, unsigned width, unsigned height, uint16_t *dst,
++                               ptrdiff_t stride, unsigned width, unsigned height, uint16_t *dst,
+                                unsigned dst_width, unsigned dst_height, int is_interlaced, int is_top_field)
+ {
+     subimage_with_fill_template(src, x, y, stride, width, height, dst, dst_width, dst_height, 1, is_interlaced, is_top_field);
+diff --git a/libavcodec/qdm2.c b/libavcodec/qdm2.c
+index 796321f9d8ec8fd4976c6f612128f07ecc800e91..b56375a90862aa83b7b34c42c1f68081f0d4fe7d 100644
+--- a/libavcodec/qdm2.c
++++ b/libavcodec/qdm2.c
+@@ -1766,6 +1766,10 @@ static av_cold int qdm2_decode_init(AVCodecContext *avctx)
+     av_channel_layout_default(&avctx->ch_layout, s->channels);
+ 
+     avctx->sample_rate = bytestream2_get_be32u(&gb);
++    if (avctx->sample_rate <= 0) {
++        av_log(avctx, AV_LOG_ERROR, "Invalid sample rate %d\n", avctx->sample_rate);
++        return AVERROR_INVALIDDATA;
++    }
+     avctx->bit_rate    = bytestream2_get_be32u(&gb);
+     s->group_size      = bytestream2_get_be32u(&gb);
+     s->fft_size        = bytestream2_get_be32u(&gb);
+diff --git a/libavcodec/ra144dec.c b/libavcodec/ra144dec.c
+index 943e84e1f85ac85c85ce2ee48e51a4268cb8d643..5a475831507325c815c53bfd5ee9cd2634794761 100644
+--- a/libavcodec/ra144dec.c
++++ b/libavcodec/ra144dec.c
+@@ -43,6 +43,8 @@ static av_cold int ra144_decode_init(AVCodecContext * avctx)
+     av_channel_layout_uninit(&avctx->ch_layout);
+     avctx->ch_layout      = (AVChannelLayout)AV_CHANNEL_LAYOUT_MONO;
+     avctx->sample_fmt     = AV_SAMPLE_FMT_S16;
++    if (!avctx->sample_rate)
++        avctx->sample_rate = 8000;
+ 
+     return 0;
+ }
+diff --git a/libavcodec/ra288.c b/libavcodec/ra288.c
+index 550af7f29f2213149e75f80c4bb122132f3d6fb4..ac2e81cdcd2b6c2db4c44678205cf606aaae1ccf 100644
+--- a/libavcodec/ra288.c
++++ b/libavcodec/ra288.c
+@@ -74,6 +74,8 @@ static av_cold int ra288_decode_init(AVCodecContext *avctx)
+     av_channel_layout_uninit(&avctx->ch_layout);
+     avctx->ch_layout      = (AVChannelLayout)AV_CHANNEL_LAYOUT_MONO;
+     avctx->sample_fmt     = AV_SAMPLE_FMT_FLT;
++    if (!avctx->sample_rate)
++        avctx->sample_rate = 8000;
+ 
+     if (avctx->block_align != 38) {
+         av_log(avctx, AV_LOG_ERROR, "unsupported block align\n");
+diff --git a/libavcodec/sipr.c b/libavcodec/sipr.c
+index ebd7dab03c7c423e1d7abf8032932f14457b93bc..c865cd3e4411bdba25cfb486d85903bbcf9beb06 100644
+--- a/libavcodec/sipr.c
++++ b/libavcodec/sipr.c
+@@ -503,8 +503,12 @@ static av_cold int sipr_decoder_init(AVCodecContext * avctx)
+     if (ctx->mode == MODE_16k) {
+         ff_sipr_init_16k(ctx);
+         ctx->decode_frame = ff_sipr_decode_frame_16k;
++        if (!avctx->sample_rate)
++            avctx->sample_rate = 16000;
+     } else {
+         ctx->decode_frame = decode_frame;
++        if (!avctx->sample_rate)
++            avctx->sample_rate = 8000;
+     }
+ 
+     for (i = 0; i < LP_FILTER_ORDER; i++)
+diff --git a/libavcodec/siren.c b/libavcodec/siren.c
+index e76f21bc7e330f6d175e9f101616996479daf42a..5db1c4e99aa9381a9bf6d8f1286eafff74e0df76 100644
+--- a/libavcodec/siren.c
++++ b/libavcodec/siren.c
+@@ -402,6 +402,8 @@ static av_cold int siren_init(AVCodecContext *avctx)
+     av_channel_layout_uninit(&avctx->ch_layout);
+     avctx->ch_layout      = (AVChannelLayout)AV_CHANNEL_LAYOUT_MONO;
+     avctx->sample_fmt     = AV_SAMPLE_FMT_FLT;
++    if (!avctx->sample_rate && avctx->codec_id == AV_CODEC_ID_SIREN)
++        avctx->sample_rate = 16000;
+ 
+     s->rate_control_possibilities = 16;
+     s->esf_adjustment = 7;
+diff --git a/libavcodec/version.h b/libavcodec/version.h
+index e0fe2eb7b80f0fe1b9407a959ac150215df0239d..906d0518e404b61433a706f143d2a6257a9c36c7 100644
+--- a/libavcodec/version.h
++++ b/libavcodec/version.h
+@@ -30,7 +30,7 @@
+ #include "version_major.h"
+ 
+ #define LIBAVCODEC_VERSION_MINOR  24
+-#define LIBAVCODEC_VERSION_MICRO 100
++#define LIBAVCODEC_VERSION_MICRO 101
+ 
+ #define LIBAVCODEC_VERSION_INT  AV_VERSION_INT(LIBAVCODEC_VERSION_MAJOR, \
+                                                LIBAVCODEC_VERSION_MINOR, \
+diff --git a/libavcodec/vima.c b/libavcodec/vima.c
+index bde7033c2cb42d01baf4f3d5f04ae4accc2be3bc..b1149cf4c0dc606ccec886a90aba0b8b948cb008 100644
+--- a/libavcodec/vima.c
++++ b/libavcodec/vima.c
+@@ -111,6 +111,11 @@ static av_cold int decode_init(AVCodecContext *avctx)
+ {
+     static AVOnce init_static_once = AV_ONCE_INIT;
+ 
++    if (avctx->sample_rate <= 0) {
++        av_log(avctx, AV_LOG_ERROR, "Invalid sample rate: %d\n", avctx->sample_rate);
++        return AVERROR(EINVAL);
++    }
++
+     avctx->sample_fmt = AV_SAMPLE_FMT_S16;
+ 
+     ff_thread_once(&init_static_once, predict_table_init);
+diff --git a/libavcodec/vvc/dec.c b/libavcodec/vvc/dec.c
+index b2dcc853ac5149586255ce898633d211b2941962..90ebe7614f87da2b355e798567a781baaf04924c 100644
+--- a/libavcodec/vvc/dec.c
++++ b/libavcodec/vvc/dec.c
+@@ -1244,10 +1244,9 @@ static av_cold void vvc_decode_flush(AVCodecContext *avctx)
+     while (s->nb_delayed)
+         wait_delayed_frame(s, NULL, &got_output);
+ 
+-    if (s->fcs) {
+-        VVCFrameContext *last = get_frame_context(s, s->fcs, s->nb_frames - 1);
+-        ff_vvc_sei_reset(&last->sei);
+-        ff_vvc_flush_dpb(last);
++    for (int i = 0; s->fcs && i < s->nb_fcs; i++) {
++        ff_vvc_sei_reset(&s->fcs[i].sei);
++        ff_vvc_flush_dpb(&s->fcs[i]);
+     }
+ 
+     s->ps.sps_id_used = 0;
+diff --git a/libavcodec/vvc/dec.h b/libavcodec/vvc/dec.h
+index 7ea88c19f45456e9c8c60f847ce251ba427f0b42..beefb083d1ee4a65b63de4c0ec0f3b3edb3d9901 100644
+--- a/libavcodec/vvc/dec.h
++++ b/libavcodec/vvc/dec.h
+@@ -64,10 +64,10 @@ typedef struct RefPicListTab {
+ } RefPicListTab;
+ 
+ typedef struct VVCWindow {
+-    int16_t left_offset;
+-    int16_t right_offset;
+-    int16_t top_offset;
+-    int16_t bottom_offset;
++    int left_offset;
++    int right_offset;
++    int top_offset;
++    int bottom_offset;
+ } VVCWindow;
+ 
+ typedef struct VVCFrame {
+diff --git a/libavcodec/vvc/ps.c b/libavcodec/vvc/ps.c
+index 84adaf191d6fba491d322f230955bd186acf0323..a1e63a92471e4e3bb73b8d37126997c56e620391 100644
+--- a/libavcodec/vvc/ps.c
++++ b/libavcodec/vvc/ps.c
+@@ -26,6 +26,7 @@
+ #include "libavcodec/cbs_h266.h"
+ #include "libavcodec/decode.h"
+ #include "libavcodec/h2645data.h"
++#include "libavutil/imgutils.h"
+ #include "libavutil/mem.h"
+ #include "libavutil/pixdesc.h"
+ #include "libavutil/refstruct.h"
+@@ -758,6 +759,12 @@ static int decode_ps(VVCParamSets *ps, AVCodecContext *c, const SliceContext *sc
+     if (!rsps)
+         return AVERROR_INVALIDDATA;
+ 
++    ret = av_image_check_size2(rpps->pps_pic_width_in_luma_samples,
++                               rpps->pps_pic_height_in_luma_samples,
++                               c->max_pixels, AV_PIX_FMT_NONE, 0, c);
++    if (ret < 0)
++        return ret;
++
+     ret = decode_sps(ps, c, rsps, is_clvss);
+     if (ret < 0)
+         return ret;
+diff --git a/libavcodec/vvc/refs.c b/libavcodec/vvc/refs.c
+index e0eab0cefa769549dcf45f883fbe8ab46dd99bc1..b5108fc60a7cbd0860823b20e757b37859945555 100644
+--- a/libavcodec/vvc/refs.c
++++ b/libavcodec/vvc/refs.c
+@@ -437,12 +437,15 @@ static VVCFrame *generate_missing_ref(VVCContext *s, VVCFrameContext *fc, int po
+     return frame;
+ }
+ 
+-#define CHECK_MAX(d) (frame->ref_##d * frame->sps->r->sps_pic_##d##_max_in_luma_samples >= ref->ref_##d * (frame->pps->r->pps_pic_##d##_in_luma_samples - max))
++#define CHECK_MAX(d) ((int64_t)frame->ref_##d * frame->sps->r->sps_pic_##d##_max_in_luma_samples >= (int64_t)ref->ref_##d * (frame->pps->r->pps_pic_##d##_in_luma_samples - max))
+ #define CHECK_SAMPLES(d) (frame->pps->r->pps_pic_##d##_in_luma_samples == ref->pps->r->pps_pic_##d##_in_luma_samples)
+ static int check_candidate_ref(const VVCFrame *frame, const VVCRefPic *refp)
+ {
+     const VVCFrame *ref = refp->ref;
+ 
++    if (ref->sps != frame->sps)
++        return 0;
++
+     if (refp->is_scaled) {
+         const int max = FFMAX(8, frame->sps->min_cb_size_y);
+         return frame->ref_width * 2 >= ref->ref_width &&
+@@ -454,7 +457,7 @@ static int check_candidate_ref(const VVCFrame *frame, const VVCRefPic *refp)
+     return CHECK_SAMPLES(width) && CHECK_SAMPLES(height);
+ }
+ 
+-#define RPR_SCALE(f) (((ref->f << 14) + (fc->ref->f >> 1)) / fc->ref->f)
++#define RPR_SCALE(f) ((((int64_t)ref->f << 14) + (fc->ref->f >> 1)) / fc->ref->f)
+ /* add a reference with the given poc to the list and mark it as used in DPB */
+ static int add_candidate_ref(VVCContext *s, VVCFrameContext *fc, RefPicList *list,
+                              int poc, int ref_flag, uint8_t use_msb)
+diff --git a/libavcodec/vvc/thread.c b/libavcodec/vvc/thread.c
+index 77269ba65d45a978e767e355346960ee7a472d24..8b80ee4577c9c1c25285bf84045e371da4e2c388 100644
+--- a/libavcodec/vvc/thread.c
++++ b/libavcodec/vvc/thread.c
+@@ -233,11 +233,10 @@ static void frame_thread_add_score(VVCContext *s, VVCFrameThread *ft,
+ 
+ static void sheduled_done(VVCFrameThread *ft, atomic_int *scheduled)
+ {
+-    if (atomic_fetch_sub(scheduled, 1) == 1) {
+-        ff_mutex_lock(&ft->lock);
++    ff_mutex_lock(&ft->lock);
++    if (atomic_fetch_sub(scheduled, 1) == 1)
+         ff_cond_signal(&ft->cond);
+-        ff_mutex_unlock(&ft->lock);
+-    }
++    ff_mutex_unlock(&ft->lock);
+ }
+ 
+ static void progress_done(VVCProgressListener *_l, const int type)
+diff --git a/libavcodec/ws-snd1.c b/libavcodec/ws-snd1.c
+index 0e97ef21659f4ecce3e1b5ec9ae6f5d8c04c3e17..2c117b4e6eb56074011d345d68832f3d34cbf796 100644
+--- a/libavcodec/ws-snd1.c
++++ b/libavcodec/ws-snd1.c
+@@ -44,6 +44,11 @@ static const int8_t ws_adpcm_4bit[] = {
+ 
+ static av_cold int ws_snd_decode_init(AVCodecContext *avctx)
+ {
++    if (avctx->sample_rate <= 0) {
++        av_log(avctx, AV_LOG_ERROR, "Invalid sample rate: %d\n", avctx->sample_rate);
++        return AVERROR(EINVAL);
++    }
++
+     av_channel_layout_uninit(&avctx->ch_layout);
+     avctx->ch_layout      = (AVChannelLayout)AV_CHANNEL_LAYOUT_MONO;
+     avctx->sample_fmt     = AV_SAMPLE_FMT_U8;
+diff --git a/libavformat/av1dec.c b/libavformat/av1dec.c
+index 0a81db4ef04caca68e2eb24607f4c8ba3e050f05..3da55419142d779d8ccaec161034082120af2bcf 100644
+--- a/libavformat/av1dec.c
++++ b/libavformat/av1dec.c
+@@ -225,9 +225,18 @@ static int annexb_read_packet(AVFormatContext *s, AVPacket *pkt)
+ {
+     AV1DemuxContext *const c = s->priv_data;
+     uint32_t obu_unit_size;
+-    int64_t pos = c->pos;
++    int64_t pos;
+     int ret, len;
+ 
++    if (s->io_repositioned) {
++        av_bsf_flush(c->bsf);
++        c->temporal_unit_size = 0;
++        c->frame_unit_size = 0;
++        c->pos = avio_tell(s->pb);
++        s->io_repositioned = 0;
++    }
++    pos = c->pos;
++
+ retry:
+     if (avio_feof(s->pb)) {
+         if (c->temporal_unit_size || c->frame_unit_size)
+@@ -293,7 +302,7 @@ const FFInputFormat ff_av1_demuxer = {
+     .p.name         = "av1",
+     .p.long_name    = NULL_IF_CONFIG_SMALL("AV1 Annex B"),
+     .p.extensions   = "obu",
+-    .p.flags        = AVFMT_GENERIC_INDEX | AVFMT_NOTIMESTAMPS,
++    .p.flags        = AVFMT_GENERIC_INDEX | AVFMT_NO_BYTE_SEEK | AVFMT_NOTIMESTAMPS,
+     .p.priv_class   = &av1_demuxer_class,
+     .priv_data_size = sizeof(AV1DemuxContext),
+     .flags_internal = FF_INFMT_FLAG_INIT_CLEANUP,
+diff --git a/libavformat/cafdec.c b/libavformat/cafdec.c
+index fae4d7db5ecd1decbc053a745777ef4fa6a3aa8a..296838091564d7b77dbbda10d70106cc37c59c3e 100644
+--- a/libavformat/cafdec.c
++++ b/libavformat/cafdec.c
+@@ -128,7 +128,7 @@ static int read_kuki_chunk(AVFormatContext *s, int64_t size)
+         /* The magic cookie format for AAC is an mp4 esds atom.
+            The lavc AAC decoder requires the data from the codec specific
+            description as extradata input. */
+-        int strt, skip;
++        int64_t strt, skip;
+ 
+         strt = avio_tell(pb);
+         ff_mov_read_esds(s, pb);
+@@ -265,7 +265,7 @@ static int read_pakt_chunk(AVFormatContext *s, int64_t size)
+     CafContext *caf   = s->priv_data;
+     int64_t pos = 0, ccount, num_packets;
+     unsigned priming;
+-    int i;
++    int i, nb_frames = caf->frames_per_packet;
+     int ret;
+ 
+     ccount = avio_tell(pb);
+@@ -277,7 +277,9 @@ static int read_pakt_chunk(AVFormatContext *s, int64_t size)
+     st->nb_frames  = avio_rb64(pb); /* valid frames */
+     priming        = avio_rb32(pb); /* priming frames */
+     caf->remainder = avio_rb32(pb); /* remainder frames */
+-    if (st->nb_frames < 0 || INT64_MAX - priming - caf->remainder < st->nb_frames)
++    /* both are SInt32 */
++    if (priming > INT32_MAX || caf->remainder > INT32_MAX ||
++        st->nb_frames < 0 || INT64_MAX - priming - caf->remainder < st->nb_frames)
+         return AVERROR_INVALIDDATA;
+ 
+     caf->frame_cnt = -(int64_t)priming;
+@@ -292,7 +294,14 @@ static int read_pakt_chunk(AVFormatContext *s, int64_t size)
+         if (!num_packets) {
+             if (caf->data_size < 0)
+                 return AVERROR_INVALIDDATA;
+-            num_packets = caf->data_size / caf->bytes_per_packet;
++            if (caf->data_size)
++                num_packets = caf->data_size / caf->bytes_per_packet;
++            else /* no data chunk yet */
++                num_packets = st->nb_frames / caf->frames_per_packet +
++                              !!(st->nb_frames % caf->frames_per_packet);
++            if (num_packets > INT64_MAX / FFMAX(caf->bytes_per_packet,
++                                                caf->frames_per_packet))
++                return AVERROR_INVALIDDATA;
+         }
+         st->duration = caf->frames_per_packet * num_packets - priming;
+         pos          = caf-> bytes_per_packet * num_packets;
+@@ -305,12 +314,20 @@ static int read_pakt_chunk(AVFormatContext *s, int64_t size)
+             if (ret < 0)
+                 return ret;
+             pos += caf->bytes_per_packet ? caf->bytes_per_packet : ff_mp4_read_descr_len(pb);
+-            st->duration += caf->frames_per_packet ? caf->frames_per_packet : ff_mp4_read_descr_len(pb);
++            nb_frames = caf->frames_per_packet ? caf->frames_per_packet : ff_mp4_read_descr_len(pb);
++            st->duration += nb_frames;
+         }
+     }
+-    st->duration -= caf->remainder;
+-    if (st->duration < 0)
++    if (st->duration < caf->remainder)
+         return AVERROR_INVALIDDATA;
++    /* remainder frames are discarded from the last packet, so they cannot
++     * exceed the last packet's frame count; ignore impossible values rather
++     * than rejecting files with bad muxer accounting */
++    if (caf->remainder > nb_frames) {
++        av_log(s, AV_LOG_WARNING, "Ignoring remainder larger than the last packet\n");
++        caf->remainder = 0;
++    }
++    st->duration -= caf->remainder;
+ 
+     if (avio_tell(pb) - ccount > size || size > INT64_MAX - ccount) {
+         av_log(s, AV_LOG_ERROR, "error reading packet table\n");
+@@ -386,6 +403,8 @@ static int read_header(AVFormatContext *s)
+ 
+         switch (tag) {
+         case MKBETAG('d','a','t','a'):
++            if (size < 4 && size != -1)
++                return AVERROR_INVALIDDATA;
+             avio_skip(pb, 4); /* edit count */
+             caf->data_start = avio_tell(pb);
+             caf->data_size  = size < 0 ? -1 : size - 4;
+@@ -431,7 +450,9 @@ static int read_header(AVFormatContext *s)
+             break;
+         }
+ 
+-        if (size > 0 && (pb->seekable & AVIO_SEEKABLE_NORMAL)) {
++        /* skip the rest of the chunk, without skipping data on pipes */
++        if (size > 0 && (tag != MKBETAG('d','a','t','a') ||
++                         (pb->seekable & AVIO_SEEKABLE_NORMAL))) {
+             if (pos > INT64_MAX - size)
+                 return AVERROR_INVALIDDATA;
+             avio_seek(pb, pos + size, SEEK_SET);
+@@ -488,7 +509,7 @@ static int read_packet(AVFormatContext *s, AVPacket *pkt)
+         return AVERROR_EOF;
+ 
+     /* don't read past end of data chunk */
+-    if (caf->data_size > 0) {
++    if (caf->data_size >= 0) {
+         left = (caf->data_start + caf->data_size) - avio_tell(pb);
+         if (!left)
+             return AVERROR_EOF;
+@@ -563,9 +584,16 @@ static int read_seek(AVFormatContext *s, int stream_index,
+ 
+     if (caf->frames_per_packet > 0 && caf->bytes_per_packet > 0) {
+         /* calculate new byte position based on target frame position */
+-        pos = caf->bytes_per_packet * (timestamp / caf->frames_per_packet);
+-        if (caf->data_size > 0)
+-            pos = FFMIN(pos, caf->data_size);
++        int64_t limit = caf->data_size >= 0 ? caf->data_size : INT64_MAX;
++
++        packet_cnt = timestamp / caf->frames_per_packet;
++        if (packet_cnt > limit / caf->bytes_per_packet) {
++            if (caf->data_size < 0)
++                return -1;
++            pos = limit;
++        } else {
++            pos = packet_cnt * caf->bytes_per_packet;
++        }
+         packet_cnt = pos / caf->bytes_per_packet;
+         frame_cnt  = caf->frames_per_packet * packet_cnt - st->codecpar->initial_padding;
+     } else if (sti->nb_index_entries) {
+@@ -578,6 +606,8 @@ static int read_seek(AVFormatContext *s, int stream_index,
+         return -1;
+     }
+ 
++    if (pos > INT64_MAX - caf->data_start)
++        return -1;
+     if (avio_seek(s->pb, pos + caf->data_start, SEEK_SET) < 0)
+         return -1;
+ 
+diff --git a/libavformat/http.c b/libavformat/http.c
+index 04ed992070456782dceaa01656cf650c8f1a6709..9c0541fd5c453c3a68f919f93641ce251b363acf 100644
+--- a/libavformat/http.c
++++ b/libavformat/http.c
+@@ -1839,8 +1839,14 @@ static int http_buf_read(URLContext *h, uint8_t *buf, int size)
+             int err;
+ 
+             do {
+-                if ((err = http_get_line(s, line, sizeof(line))) < 0)
++                if ((err = http_get_line(s, line, sizeof(line))) < 0) {
++                    /* The peer closed before the next chunk header. That
++                     * includes a missing terminating 0 chunk, so a clean
++                     * TCP close is not a complete chunked message. */
++                    if (err == AVERROR_EOF)
++                        return AVERROR(EIO);
+                     return err;
++                }
+             } while (!*line);    /* skip CR LF from last chunk */
+ 
+             s->chunksize = strtoull(line, NULL, 16);
+@@ -1853,11 +1859,11 @@ static int http_buf_read(URLContext *h, uint8_t *buf, int size)
+                 /* a partial reply that ends at its range end is continued */
+                 int more = s->range_end && s->off == s->range_end &&
+                            s->range_end < requested_end(s);
++                do {
++                    if ((err = http_get_line(s, line, sizeof(line))) < 0)
++                        return err == AVERROR_EOF ? AVERROR(EIO) : err;
++                } while (*line);
+                 if (s->multiple_requests) {
+-                    do {
+-                        if ((err = http_get_line(s, line, sizeof(line))) < 0)
+-                            return err;
+-                    } while (*line);
+                     s->chunkend = !more;
+                 } else {
+                     av_log(h, AV_LOG_DEBUG, "Last chunk received, closing conn\n");
+@@ -1889,8 +1895,18 @@ static int http_buf_read(URLContext *h, uint8_t *buf, int size)
+         if (s->off == target_end && target_end < file_end)
+             return AVERROR(EAGAIN); /* reached end of content range */
+         len = ffurl_read(s->hd, buf, size);
++        /* A chunk body that stops short of its declared size is not a
++         * clean end, even when the resource length is unknown. */
++        if (s->chunksize != UINT64_MAX && s->chunksize > 0 &&
++            (!len || len == AVERROR_EOF)) {
++            av_log(h, AV_LOG_ERROR,
++                   "Chunked encoding ended %"PRIu64" bytes early\n",
++                   s->chunksize);
++            return AVERROR(EIO);
++        }
+         if ((!len || len == AVERROR_EOF) &&
+-            (!s->willclose || s->chunksize == UINT64_MAX) && s->off < target_end) {
++            (!s->willclose || s->chunksize == UINT64_MAX) &&
++            target_end != UINT64_MAX && s->off < target_end) {
+             av_log(h, AV_LOG_ERROR,
+                    "Stream ends prematurely at %"PRIu64", should be %"PRIu64"\n",
+                    s->off, target_end
+@@ -1970,8 +1986,11 @@ static int http_read_stream(URLContext *h, uint8_t *buf, int size)
+     if (s->end_of_resource)
+         return AVERROR_EOF;
+ 
+-    if (!s->hd)
+-        return s->off < requested_end(s) ? AVERROR(EIO) : AVERROR_EOF;
++    if (!s->hd) {
++        uint64_t file_end = requested_end(s);
++        return file_end != UINT64_MAX && s->off < file_end
++               ? AVERROR(EIO) : AVERROR_EOF;
++    }
+ 
+     if (s->end_chunked_post && !s->end_header) {
+         err = http_read_header(h);
+@@ -1989,7 +2008,11 @@ retry:
+     while (read_ret < 0) {
+         uint64_t target = h->is_streamed ? 0 : s->off;
+         uint64_t file_end = requested_end(s);
+-        bool is_premature = file_end > 0 && s->off < file_end;
++        /* Unknown length: a clean close is EOF. A transport error still
++         * means bytes are missing, so reconnect can recover them. */
++        bool is_premature = file_end > 0 && s->off < file_end &&
++                            (file_end != UINT64_MAX ||
++                             read_ret != AVERROR_EOF);
+ 
+         if (read_ret == AVERROR_EXIT)
+             break;
+@@ -2033,7 +2056,17 @@ retry:
+         reconnect_delay = 1 + 2*reconnect_delay;
+         conn_attempts++;
+         seek_ret = http_seek_internal(h, target, SEEK_SET, 1);
+-        if (seek_ret >= 0 && seek_ret != target) {
++        /* A failed reopen restored the old connection. Keep the reopen error
++         * instead of reading old_hd (which would turn e.g. HTTP 503 into EOF),
++         * and map a headerless EOF to EIO so unknown-length streams still
++         * spend the remaining retry budget. */
++        if (seek_ret < 0) {
++            if (seek_ret == AVERROR_EXIT || seek_ret == AVERROR(EAGAIN))
++                return (int)seek_ret;
++            read_ret = seek_ret == AVERROR_EOF ? AVERROR(EIO) : (int)seek_ret;
++            continue;
++        }
++        if (seek_ret != target) {
+             ffurl_closep(&s->hd);
+             av_log(h, AV_LOG_ERROR, "Failed to reconnect at %"PRIu64".\n", target);
+             return read_ret;
+diff --git a/libavformat/iamf.c b/libavformat/iamf.c
+index 325b499be89b36633cf1b1ff0a2a84823c167448..1ddce4055fc3f60d54bdacb717ef005d88cbb9b5 100644
+--- a/libavformat/iamf.c
++++ b/libavformat/iamf.c
+@@ -195,4 +195,7 @@ void ff_iamf_uninit_context(IAMFContext *c)
+         av_free(c->param_definitions[i]);
+     av_freep(&c->param_definitions);
+     c->nb_param_definitions = 0;
++
++    av_freep(&c->ignored_substreams);
++    c->nb_ignored_substreams = 0;
+ }
+diff --git a/libavformat/iamf.h b/libavformat/iamf.h
+index ad874c1fa8cc52f489dcd473a40be128a8ed9991..fb711be1ebd1f0716670d1be7779924bc7ea6039 100644
+--- a/libavformat/iamf.h
++++ b/libavformat/iamf.h
+@@ -125,6 +125,11 @@ typedef struct IAMFParamDefinition {
+     size_t param_size;
+ } IAMFParamDefinition;
+ 
++typedef struct IAMFIgnoredSubStream {
++    unsigned int audio_element_id;
++    unsigned int audio_substream_id;
++} IAMFIgnoredSubStream;
++
+ typedef struct IAMFContext {
+     IAMFCodecConfig **codec_configs;
+     int nb_codec_configs;
+@@ -134,6 +139,10 @@ typedef struct IAMFContext {
+     int nb_mix_presentations;
+     IAMFParamDefinition **param_definitions;
+     int nb_param_definitions;
++
++    // Demux only: IDs from Audio Elements we cannot decode.
++    IAMFIgnoredSubStream *ignored_substreams;
++    int nb_ignored_substreams;
+ } IAMFContext;
+ 
+ enum IAMF_Anchor_Element {
+diff --git a/libavformat/iamf_parse.c b/libavformat/iamf_parse.c
+index 94540ab8bd81978e78e685523e66911ba51295ea..bda51cfb5866c7a088641a137b752f031d898c69 100644
+--- a/libavformat/iamf_parse.c
++++ b/libavformat/iamf_parse.c
+@@ -787,27 +787,48 @@ static int audio_element_obu(void *s, IAMFContext *c, AVIOContext *pb, int len)
+         }
+ 
+     audio_element_type = avio_r8(pbc) >> 5;
+-    if (audio_element_type > AV_IAMF_AUDIO_ELEMENT_TYPE_SCENE) {
+-        av_log(s, AV_LOG_DEBUG, "Unknown audio_element_type referenced in an audio element. Ignoring\n");
+-        ret = 0;
+-        goto fail;
+-    }
+-
+     codec_config_id = ffio_read_leb(pbc);
+ 
+-    codec_config = ff_iamf_get_codec_config(c, codec_config_id);
+-    if (!codec_config) {
+-        av_log(s, AV_LOG_ERROR, "Non existent codec config id %d referenced in an audio element\n", codec_config_id);
++    nb_substreams = ffio_read_leb(pbc);
++    /* Each substream consumes at least one byte (its leb128 id) from the
++     * remaining OBU buffer, so a count larger than that cannot be valid and
++     * would only serve to force an oversized allocation. */
++    if (nb_substreams > len - avio_tell(pbc) || !nb_substreams) {
+         ret = AVERROR_INVALIDDATA;
+         goto fail;
+     }
+ 
+-    if (codec_config->codec_id == AV_CODEC_ID_NONE) {
+-        av_log(s, AV_LOG_DEBUG, "Unknown codec id referenced in an audio element. Ignoring\n");
++    codec_config = ff_iamf_get_codec_config(c, codec_config_id);
++    if (audio_element_type > AV_IAMF_AUDIO_ELEMENT_TYPE_SCENE ||
++        (codec_config && codec_config->codec_id == AV_CODEC_ID_NONE)) {
++        /* Keep the IDs from the common header so we can also ignore the
++         * dependent Mix Presentations and Audio Frames (IAMF 3.6, 3.7). */
++        av_log(s, AV_LOG_DEBUG, "Ignoring unsupported Audio Element %u\n", audio_element_id);
++        for (int i = 0; i < nb_substreams; i++) {
++            IAMFIgnoredSubStream *substream = av_dynarray2_add((void **)&c->ignored_substreams,
++                                                              &c->nb_ignored_substreams,
++                                                              sizeof(*substream), NULL);
++            if (!substream) {
++                ret = AVERROR(ENOMEM);
++                goto fail;
++            }
++            substream->audio_element_id = audio_element_id;
++            substream->audio_substream_id = ffio_read_leb(pbc);
++            if (pbc->eof_reached) {
++                ret = AVERROR_INVALIDDATA;
++                goto fail;
++            }
++        }
+         ret = 0;
+         goto fail;
+     }
+ 
++    if (!codec_config) {
++        av_log(s, AV_LOG_ERROR, "Non existent codec config id %d referenced in an audio element\n", codec_config_id);
++        ret = AVERROR_INVALIDDATA;
++        goto fail;
++    }
++
+     tmp = av_realloc_array(c->audio_elements, c->nb_audio_elements + 1, sizeof(*c->audio_elements));
+     if (!tmp) {
+         ret = AVERROR(ENOMEM);
+@@ -821,14 +842,6 @@ static int audio_element_obu(void *s, IAMFContext *c, AVIOContext *pb, int len)
+         goto fail;
+     }
+ 
+-    nb_substreams = ffio_read_leb(pbc);
+-    /* Each substream consumes at least one byte (its leb128 id) from the
+-     * remaining OBU buffer, so a count larger than that cannot be valid and
+-     * would only serve to force an oversized allocation. */
+-    if (nb_substreams > len - avio_tell(pbc) || !nb_substreams) {
+-        ret = AVERROR_INVALIDDATA;
+-        goto fail;
+-    }
+     audio_element->codec_config_id = codec_config_id;
+     audio_element->audio_element_id = audio_element_id;
+     audio_element->substreams = av_calloc(nb_substreams, sizeof(*audio_element->substreams));
+@@ -976,6 +989,7 @@ static int mix_presentation_obu(void *s, IAMFContext *c, AVIOContext *pb, int le
+     AVIOContext *pbc;
+     uint8_t *buf;
+     unsigned nb_submixes, mix_presentation_id;
++    const int initial_nb_params = c->nb_param_definitions;
+     int ret;
+ 
+     buf = av_malloc(len);
+@@ -1088,6 +1102,10 @@ static int mix_presentation_obu(void *s, IAMFContext *c, AVIOContext *pb, int le
+             }
+ 
+             submix_element->audio_element_id = ffio_read_leb(pbc);
++            if (pbc->eof_reached) {
++                ret = AVERROR_INVALIDDATA;
++                goto fail;
++            }
+ 
+             for (int k = 0; k < c->nb_audio_elements; k++)
+                 if (c->audio_elements[k]->audio_element_id == submix_element->audio_element_id) {
+@@ -1096,6 +1114,14 @@ static int mix_presentation_obu(void *s, IAMFContext *c, AVIOContext *pb, int le
+                 }
+ 
+             if (!audio_element) {
++                for (int k = 0; k < c->nb_ignored_substreams; k++) {
++                    if (c->ignored_substreams[k].audio_element_id == submix_element->audio_element_id) {
++                        av_log(s, AV_LOG_DEBUG, "Ignoring Mix Presentation %u referencing unsupported Audio Element %u\n",
++                               mix_presentation_id, submix_element->audio_element_id);
++                        ret = 0;
++                        goto fail;
++                    }
++                }
+                 av_log(s, AV_LOG_ERROR, "Invalid Audio Element with id %u referenced by Mix Parameters %u\n",
+                        submix_element->audio_element_id, mix_presentation_id);
+                 ret = AVERROR_INVALIDDATA;
+@@ -1205,11 +1231,15 @@ static int mix_presentation_obu(void *s, IAMFContext *c, AVIOContext *pb, int le
+     if (len)
+         av_log(s, AV_LOG_WARNING, "Underread in mix_presentation_obu. %d bytes left at the end\n", len);
+ 
+-    ret = 0;
++    av_free(buf);
++    return 0;
+ fail:
++    /* The definitions registered by this OBU refer to parameters owned
++     * by the discarded presentation. Leave any reused definitions alone. */
++    while (c->nb_param_definitions > initial_nb_params)
++        av_freep(&c->param_definitions[--c->nb_param_definitions]);
++    ff_iamf_free_mix_presentation(&mix_presentation);
+     av_free(buf);
+-    if (ret < 0)
+-        ff_iamf_free_mix_presentation(&mix_presentation);
+     return ret;
+ }
+ 
+diff --git a/libavformat/iamf_reader.c b/libavformat/iamf_reader.c
+index 4f409a706d9e21ca5619ddfdf395373503bbd887..1467350ee585a3cfc75ae1506c444041f260f057 100644
+--- a/libavformat/iamf_reader.c
++++ b/libavformat/iamf_reader.c
+@@ -55,10 +55,23 @@ static int audio_frame_obu(AVFormatContext *s, const IAMFDemuxContext *c,
+         int64_t pos = avio_tell(pb);
+         explicit_audio_substream_id = ffio_read_leb(pb);
+         len -= avio_tell(pb) - pos;
++        if (len < 0 || pb->eof_reached)
++            return AVERROR_INVALIDDATA;
+         audio_substream_id = explicit_audio_substream_id;
+     } else
+         audio_substream_id = type - IAMF_OBU_IA_AUDIO_FRAME_ID0;
+ 
++    /* Test the bitstream ID before any container stream ID offset. */
++    for (int i = 0; i < c->iamf.nb_ignored_substreams; i++) {
++        if (c->iamf.ignored_substreams[i].audio_substream_id == audio_substream_id) {
++            int64_t offset = avio_skip(pb, len);
++            if (offset < 0)
++                return offset == AVERROR_EOF ? AVERROR_INVALIDDATA : offset;
++            pkt->flags |= AV_PKT_FLAG_DISCARD;
++            return 0;
++        }
++    }
++
+     st = find_stream_by_id(s, audio_substream_id, stream_id_offset);
+     if (!st)
+         return AVERROR_INVALIDDATA;
+@@ -323,12 +336,13 @@ int ff_iamf_read_packet(AVFormatContext *s, IAMFDemuxContext *c,
+         size = avio_read(pb, header, FFMIN(MAX_IAMF_OBU_HEADER_SIZE, max_size));
+         if (size < 0)
+             return size;
+-        if (size != FFMIN(MAX_IAMF_OBU_HEADER_SIZE, max_size))
+-            return AVERROR_INVALIDDATA;
+ 
++        /* Near EOF a complete OBU can be shorter than the lookahead.
++         * Parse the actual header length and read its payload separately. */
+         len = ff_iamf_parse_obu_header(header, size, &obu_size, &start_pos, &type,
+                                        &skip_samples, &discard_padding);
+-        if (len < 0 || obu_size > max_size || len > INT_MAX - read) {
++        if (len < 0 || len > max_size || obu_size > len || start_pos > size ||
++            len > INT_MAX - read) {
+             av_log(s, AV_LOG_ERROR, "Failed to read obu\n");
+             return len < 0 ? len : AVERROR_INVALIDDATA;
+         }
+diff --git a/libavformat/iamfdec.c b/libavformat/iamfdec.c
+index 66870094f6c434f3ac09010fea01248d41e69153..1ee6744f2a2a8541bde29679e25e451a11467a55 100644
+--- a/libavformat/iamfdec.c
++++ b/libavformat/iamfdec.c
+@@ -169,7 +169,7 @@ static int iamf_read_packet(AVFormatContext *s, AVPacket *pkt)
+     if (ret < 0)
+         return ret;
+ 
+-    return 0;
++    return pkt->flags & AV_PKT_FLAG_DISCARD ? FFERROR_REDO : 0;
+ }
+ 
+ static int iamf_read_close(AVFormatContext *s)
+diff --git a/libavformat/lcevc.c b/libavformat/lcevc.c
+index 8328e78b1251eb4c441859d8d3dce31c831ddc5c..dd2b284830dc5da9df5b527e7b827b96e4168848 100644
+--- a/libavformat/lcevc.c
++++ b/libavformat/lcevc.c
+@@ -83,7 +83,7 @@ static int write_nalu(LCEVCDecoderConfigurationRecord *lvcc, AVIOContext *pb,
+         }
+ 
+         switch (payload_type) {
+-        case 0:
++        case LCEVC_PAYLOAD_TYPE_SEQUENCE_CONFIG:
+             if (sc)
+                 break;
+ 
+@@ -95,7 +95,7 @@ static int write_nalu(LCEVCDecoderConfigurationRecord *lvcc, AVIOContext *pb,
+             nalu_length += raw_block_size;
+             sc = 1;
+             break;
+-        case 1: {
++        case LCEVC_PAYLOAD_TYPE_GLOBAL_CONFIG: {
+             int resolution_type, bit_depth;
+ 
+             if (gc)
+@@ -127,10 +127,10 @@ static int write_nalu(LCEVCDecoderConfigurationRecord *lvcc, AVIOContext *pb,
+                 tile_dimensions_type = get_bits(&gb, 2);
+                 skip_bits(&gb, 4);
+                 if (lvcc->processed_planes_type_flag)
+-                    skip_bits(&gb, 4);
++                    skip_bits(&gb, 8);
+                 if (temporal_step_width_modifier_signalled_flag)
+                     skip_bits(&gb, 8);
+-                if (upsample_type)
++                if (upsample_type == 4)
+                     skip_bits_long(&gb, 64);
+                 if (level1_filtering_signalled_flag)
+                     skip_bits(&gb, 8);
+@@ -152,7 +152,7 @@ static int write_nalu(LCEVCDecoderConfigurationRecord *lvcc, AVIOContext *pb,
+             gc = 1;
+             break;
+         }
+-        case 2: {
++        case LCEVC_PAYLOAD_TYPE_PICTURE_CONFIG: {
+             int no_enhancement_bit_flag = get_bits1(&gb);
+ 
+             skip_bits(&gb, 4);
+@@ -165,7 +165,7 @@ static int write_nalu(LCEVCDecoderConfigurationRecord *lvcc, AVIOContext *pb,
+             lvcc->field_type_bit_flag = lvcc->picture_type_bit_flag ? get_bits1(&gb) : 0;
+             break;
+         }
+-        case 5:
++        case LCEVC_PAYLOAD_TYPE_ADDITIONAL_INFO:
+             avio_write(pb, raw_gbc.buffer, raw_block_size);
+             nalu_length += raw_block_size;
+             break;
+diff --git a/libavformat/librist.c b/libavformat/librist.c
+index 3c4b5e3e5b96f30e2b0f5ddc28c9f04810fc22a4..2061b98dbcec0a74153dc45f1e702f81172ecd8b 100644
+--- a/libavformat/librist.c
++++ b/libavformat/librist.c
+@@ -117,7 +117,10 @@ static int librist_close(URLContext *h)
+         ret = rist_destroy(s->ctx);
+     s->ctx = NULL;
+ 
+-    return risterr2ret(ret);
++    if (ret < 0)
++        return risterr2ret(ret);
++
++    return 0;
+ }
+ 
+ static int librist_open(URLContext *h, const char *uri, int flags)
+diff --git a/libavformat/mov.c b/libavformat/mov.c
+index 4aeb80a5ca7d24e1d41da4496f56e92cd1c24154..f719b3accc9121b38166ce1d7af572ba668b8230 100644
+--- a/libavformat/mov.c
++++ b/libavformat/mov.c
+@@ -12349,11 +12349,11 @@ static void fix_stream_ids(AVFormatContext *s)
+         }
+     }
+ 
+-    if (highest_id < lowest_iamf_id)
++    if (!highest_id || highest_id < lowest_iamf_id)
+         return;
+ 
+     highest_id += !lowest_iamf_id;
+-    for (int i = 0; highest_id > 1 && i < s->nb_stream_groups; i++) {
++    for (int i = 0; i < s->nb_stream_groups; i++) {
+         AVStreamGroup *stg = s->stream_groups[i];
+         if (stg->type != AV_STREAM_GROUP_PARAMS_IAMF_AUDIO_ELEMENT)
+             continue;
+diff --git a/libavformat/tls_schannel.c b/libavformat/tls_schannel.c
+index a789f500fb2eb6213f3b1b0ea9f94a35f4937007..bac889904659bda4cff9694777003f98bcea2169 100644
+--- a/libavformat/tls_schannel.c
++++ b/libavformat/tls_schannel.c
+@@ -866,6 +866,7 @@ static int tls_handshake_loop(URLContext *h, int initial)
+                 goto fail;
+             }
+             c->enc_buf_offset += ret;
++#if CONFIG_UDP_PROTOCOL
+             if (s->is_dtls && !recv_addr_len) {
+                 ff_udp_get_last_recv_addr(uc, &recv_addr, &recv_addr_len);
+ 
+@@ -878,6 +879,7 @@ static int tls_handshake_loop(URLContext *h, int initial)
+                     av_log(h, AV_LOG_TRACE, "Set UDP remote addr on UDP socket, now 'connected'\n");
+                 }
+             }
++#endif
+         }
+ 
+         /* input buffers */
+diff --git a/libavformat/tls_securetransport.c b/libavformat/tls_securetransport.c
+index 01965439e9305994d0aedd71ad97f36c15047518..45732ee299a11279f176915e07e365a1d17e9868 100644
+--- a/libavformat/tls_securetransport.c
++++ b/libavformat/tls_securetransport.c
+@@ -365,11 +365,14 @@ static int map_ssl_error(OSStatus status, size_t processed)
+ static int tls_read(URLContext *h, uint8_t *buf, int size)
+ {
+     TLSContext *c = h->priv_data;
++    URLContext *uc = c->tls_shared.tcp;
+     size_t available = 0, processed = 0;
+     int ret;
+     SSLGetBufferedReadSize(c->ssl_context, &available);
+     if (available)
+         size = FFMIN(available, size);
++    uc->flags &= ~AVIO_FLAG_NONBLOCK;
++    uc->flags |= h->flags & AVIO_FLAG_NONBLOCK;
+     ret = SSLRead(c->ssl_context, buf, size, &processed);
+     ret = map_ssl_error(ret, processed);
+     if (ret > 0)
+@@ -382,8 +385,12 @@ static int tls_read(URLContext *h, uint8_t *buf, int size)
+ static int tls_write(URLContext *h, const uint8_t *buf, int size)
+ {
+     TLSContext *c = h->priv_data;
++    URLContext *uc = c->tls_shared.tcp;
+     size_t processed = 0;
+-    int ret = SSLWrite(c->ssl_context, buf, size, &processed);
++    int ret;
++    uc->flags &= ~AVIO_FLAG_NONBLOCK;
++    uc->flags |= h->flags & AVIO_FLAG_NONBLOCK;
++    ret = SSLWrite(c->ssl_context, buf, size, &processed);
+     ret = map_ssl_error(ret, processed);
+     if (ret > 0)
+         return ret;
+diff --git a/libavutil/aarch64/crc.S b/libavutil/aarch64/crc.S
+index 1dc02c7d86a1cae6cfc6a847b1f6ced35bbf19d8..bc505c649196e977a87c4aacdf9474d1f806b971 100644
+--- a/libavutil/aarch64/crc.S
++++ b/libavutil/aarch64/crc.S
+@@ -4,19 +4,19 @@
+  *
+  * This file is part of FFmpeg.
+  *
+- * FFmpeg is free software; you can redistribute it and/or modify
+- * it under the terms of the GNU General Public License as published by
+- * the Free Software Foundation; either version 2 of the License, or
+- * (at your option) any later version.
++ * FFmpeg is free software; you can redistribute it and/or
++ * modify it under the terms of the GNU Lesser General Public
++ * License as published by the Free Software Foundation; either
++ * version 2.1 of the License, or (at your option) any later version.
+  *
+  * FFmpeg is distributed in the hope that it will be useful,
+  * but WITHOUT ANY WARRANTY; without even the implied warranty of
+- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+- * GNU General Public License for more details.
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
++ * Lesser General Public License for more details.
+  *
+- * You should have received a copy of the GNU General Public License along
+- * with FFmpeg; if not, write to the Free Software Foundation, Inc.,
+- * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
++ * You should have received a copy of the GNU Lesser General Public
++ * License along with FFmpeg; if not, write to the Free Software
++ * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
+  */
+ 
+ #include "asm.S"
+diff --git a/libavutil/eval.c b/libavutil/eval.c
+index 9b5ad218495c45daff99ca57640b4a1ae080d1a2..a62b9c50ced04543debe311e33e8863e92e9899a 100644
+--- a/libavutil/eval.c
++++ b/libavutil/eval.c
+@@ -256,19 +256,19 @@ static double eval_expr(Parser *p, AVExpr *e)
+ 
+         case e_random: {
+             COMPUTE_NEXT_RANDOM();
+-            return r * (1.0/UINT64_MAX);
++            return e->value * r * (1.0/UINT64_MAX);
+         }
+         case e_randomi: {
+             double min = eval_expr(p, e->param[1]);
+             double max = eval_expr(p, e->param[2]);
+             COMPUTE_NEXT_RANDOM();
+-            return min + (max - min) * r / UINT64_MAX;
++            return e->value * (min + (max - min) * r / UINT64_MAX);
+         }
+         case e_while: {
+             double d = NAN;
+             while (eval_expr(p, e->param[0]))
+                 d=eval_expr(p, e->param[1]);
+-            return d;
++            return e->value * d;
+         }
+         case e_taylor: {
+             double t = 1, d = 0, v;
+@@ -286,7 +286,7 @@ static double eval_expr(Parser *p, AVExpr *e)
+                 t *= x / (i+1);
+             }
+             p->var[id] = var0;
+-            return d;
++            return e->value * d;
+         }
+         case e_root: {
+             int i, j;
+@@ -328,7 +328,7 @@ static double eval_expr(Parser *p, AVExpr *e)
+                 }
+             }
+             p->var[0] = var0;
+-            return -low_v<high_v ? low : high;
++            return e->value * (-low_v<high_v ? low : high);
+         }
+         default: {
+             double d = eval_expr(p, e->param[0]);
+diff --git a/libavutil/hwcontext_vulkan.c b/libavutil/hwcontext_vulkan.c
+index 023b11224ea06c94d9d422840f047bb7c1d31867..fd3c41b46e32c35d170914d8a37ec536fa447111 100644
+--- a/libavutil/hwcontext_vulkan.c
++++ b/libavutil/hwcontext_vulkan.c
+@@ -760,7 +760,9 @@ static const VulkanOptExtension optional_instance_exts[] = {
+ 
+ static const VulkanOptExtension optional_device_exts[] = {
+     /* Misc or required by other extensions */
+-    { VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME,               FF_VK_EXT_PORTABILITY_SUBSET     },
++    /* Disabled in the registry and dropped from the headers, but existing
++     * portability implementations still expose it and require it enabled */
++    { "VK_KHR_portability_subset",                            FF_VK_EXT_PORTABILITY_SUBSET     },
+     { VK_KHR_PUSH_DESCRIPTOR_EXTENSION_NAME,                  FF_VK_EXT_PUSH_DESCRIPTOR        },
+     { VK_EXT_PHYSICAL_DEVICE_DRM_EXTENSION_NAME,              FF_VK_EXT_DEVICE_DRM             },
+     { VK_EXT_SHADER_ATOMIC_FLOAT_EXTENSION_NAME,              FF_VK_EXT_ATOMIC_FLOAT           },
+diff --git a/libavutil/tests/eval.c b/libavutil/tests/eval.c
+index c81aeb9ee707879c56028f3e1605c8615a05a61e..0da4dcbb55ab1f5dc0c13b202fb119affd37cc27 100644
+--- a/libavutil/tests/eval.c
++++ b/libavutil/tests/eval.c
+@@ -125,6 +125,11 @@ int main(int argc, char **argv)
+         "root(sin(ld(0))-1, 2)",
+         "root(sin(ld(0))+6+sin(ld(0)/12)-log(ld(0)), 100)",
+         "7000000B*random(0)",
++        "-taylor(1, 1)",
++        "100-root(ld(0)-3, 10)",
++        "st(0, 0); 100-while(lt(ld(0), 3), st(0, ld(0)+1)*2)",
++        "st(0, 42); st(1, random(0)); st(0, 42); ld(1)-random(0)",
++        "st(0, 42); 100-randomi(0, 10, 20)",
+         "squish(2)",
+         "-squish(2)",
+         "gauss(0.1)",

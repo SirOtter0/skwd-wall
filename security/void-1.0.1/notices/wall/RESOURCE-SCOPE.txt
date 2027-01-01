@@ -1,0 +1,24 @@
+Fonts and pictures in this Void build of Skwd-wall 1.0.1
+
+Roboto Condensed: the seven faces are the exact upstream 1.0.1 files. Their
+copyright records name the Roboto Project Authors, the Noto Project Authors
+(Arabic, Bengali, Devanagari, Symbols and Mono sources), Adobe (Source Han Sans /
+Noto CJK) and Renzhi Li (Iosevka, through Adwaita Mono Bold, for the keyboard
+symbol U+2328), all under SIL OFL 1.1. Their notices accompany them. Upstream
+merges them with scripts/subset-cjk-fonts.py from the builder's installed fonts and
+does not record the versions, so the exact input revisions are not known. The
+merged fonts are called Roboto Condensed; the Roboto notice reserves no font name.
+
+Fira Sans: vendored with iced_graphics and present only in the corresponding source.
+
+Cantarell: the GNOME 0.0.5 notice is supplied with the vendored window-frame
+font. Its original build provenance was not established.
+
+Icons: both faces hold Tabler Icons 3.31.0 glyphs under MIT, unchanged since
+beta29_2. See LICENSES/tabler-icons. Upstream's Symbols Nerd Font and Iced-Icons
+files are not included.
+
+Transition previews: Void-Dusk and Void-Meadow were drawn for this port by
+security/void-1.0.1/preview/generate.py from the shapes written in that script.
+They carry the port's MIT license. Upstream's Tori-Jade and Flower-3 pictures and
+the analysis maps computed from them are not included.

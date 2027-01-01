@@ -1,0 +1,38 @@
+Transition shaders adapted from GL Transitions (https://github.com/gl-transitions/gl-transitions)
+
+skwd-paper/crates/paper-shaders/src/effects/resources/classic.rs contains adaptations of these
+transitions. Upstream Skwd ships them without this notice.
+
+  GLITCH_DISPLACE  GlitchDisplace  Matt DesLauriers
+  PUZZLE_RIGHT     GridFlip        TimDonselaar
+  PERLIN           Perlin          Rich Harris
+
+The Perlin shader credits two further sources in its comments: the random function described at
+http://byteblacksmith.com/improvements-to-the-canonical-one-liner-glsl-rand-for-opengl-es-2-0/
+and the 2D noise example by Morgan McGuire (@morgan3d), https://www.shadertoy.com/view/4dS3Wd.
+
+MIT License
+
+Copyright (c) 2017-present gl-transitions contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Note: Individual transitions in the transitions/ directory may have their own
+license specified in their file header comments. When no license is specified,
+the transition is covered by this MIT license.

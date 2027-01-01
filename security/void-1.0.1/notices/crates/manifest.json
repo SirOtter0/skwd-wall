@@ -1,0 +1,785 @@
+{
+  "crates": {
+    "bcdec_rs-0.2.1": {
+      "license": "MIT",
+      "repository": "https://github.com/ScanMountGoat/image_dds",
+      "commit": "5e1ef829f8c44980e21bdcda2e1ffb574b81b57b",
+      "evidence": "revision recorded in the crate",
+      "notices": [
+        {
+          "file": "ScanMountGoat--image_dds/5e1ef829f8c4/LICENSE",
+          "sha256": "0194fa871df6d82a26d58f3b6e035bed033afdc413e2a6ac0ae2f15b7becbb20"
+        }
+      ],
+      "basis": "recorded revision"
+    },
+    "com_macros-0.6.0": {
+      "license": "MIT",
+      "repository": "https://github.com/microsoft/com-rs",
+      "commit": "5f6b2d444be909e45c1fc9fa1862777ce0bde0b5",
+      "evidence": "revision recorded in the crate",
+      "notices": [
+        {
+          "file": "microsoft--com-rs/5f6b2d444be9/LICENSE",
+          "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+        }
+      ],
+      "basis": "recorded revision"
+    },
+    "com_macros_support-0.6.0": {
+      "license": "MIT",
+      "repository": "https://github.com/microsoft/com-rs",
+      "commit": "5f6b2d444be909e45c1fc9fa1862777ce0bde0b5",
+      "evidence": "revision recorded in the crate",
+      "notices": [
+        {
+          "file": "microsoft--com-rs/5f6b2d444be9/LICENSE",
+          "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+        }
+      ],
+      "basis": "recorded revision"
+    },
+    "dasp_sample-0.11.0": {
+      "license": "MIT OR Apache-2.0",
+      "repository": "https://github.com/rustaudio/sample",
+      "commit": "97c3bb9b2363c0b46ac1633858bf1054fd02a980",
+      "evidence": "revision recorded in the crate",
+      "notices": [
+        {
+          "file": "rustaudio--sample/97c3bb9b2363/LICENSE-MIT",
+          "sha256": "b1d6df41ed3aa96806e74c729444d7c121d90e6660a6aed01d298e03fde475a0"
+        },
+        {
+          "file": "rustaudio--sample/97c3bb9b2363/LICENSE-APACHE",
+          "sha256": "756c8d2ab2dc24f256e1455b5f03937f4933d83d7bc9f2d55009fc962377d512"
+        }
+      ],
+      "basis": "recorded revision"
+    },
+    "esaxx-rs-0.1.10": {
+      "license": "MIT",
+      "evidence": "headers of src/esa.hxx and src/sais.hxx in the crate",
+      "covers": "bundled native code and its Rust translation",
+      "notices": [
+        {
+          "file": "esaxx-rs/esaxx-and-sais-lite-MIT.txt",
+          "sha256": "4c8f6d5b4e3f54a33e2c28579d5198a85ec7b3ff581f60eb1d05491ead0c8e14"
+        }
+      ],
+      "basis": "source file header"
+    },
+    "fluent-langneg-0.13.1": {
+      "license": "Apache-2.0 OR MIT",
+      "repository": "https://github.com/projectfluent/fluent-langneg-rs",
+      "commit": "7fdc590466ea63ca2367ac10fb1b881fe561f1a8",
+      "evidence": "revision recorded in the crate",
+      "notices": [
+        {
+          "file": "projectfluent--fluent-langneg-rs/7fdc590466ea/LICENSE-MIT",
+          "sha256": "016fcc02048817d628b04b140c54db290fd9d29a5e8a55b77871194e810716ac"
+        },
+        {
+          "file": "projectfluent--fluent-langneg-rs/7fdc590466ea/LICENSE-APACHE",
+          "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1"
+        }
+      ],
+      "basis": "recorded revision"
+    },
+    "gpu-alloc-0.6.0": {
+      "license": "MIT OR Apache-2.0",
+      "repository": "https://github.com/zakarumych/gpu-alloc",
+      "commit": "84ca166ba69b95b69f36c2cb3b0160a6c4efa90a",
+      "evidence": "revision recorded in the crate",
+      "notices": [
+        {
+          "file": "zakarumych--gpu-alloc/84ca166ba69b/COPYING",
+          "sha256": "12121dfa588677007848ab922a45a1e3248868f6ff063598fceb3141d7897314"
+        },
+        {
+          "file": "zakarumych--gpu-alloc/84ca166ba69b/LICENSE-MIT",
+          "sha256": "f774bf68151714985324d90adbd59e8f271b7ba518608d871b6ba16464692879"
+        },
+        {
+          "file": "zakarumych--gpu-alloc/84ca166ba69b/LICENSE-APACHE",
+          "sha256": "58317934bf818c379e4215fad7e8dfb6812edff32c9557b8b039343f69711e08"
+        }
+      ],
+      "basis": "recorded revision"
+    },
+    "gpu-alloc-0.6.2": {
+      "license": "MIT OR Apache-2.0",
+      "repository": "https://github.com/zakarumych/gpu-alloc",
+      "commit": "61020bdcb4eb04fca6bbf748aeb9570e859236e0",
+      "evidence": "revision recorded in the crate",
+      "notices": [
+        {
+          "file": "zakarumych--gpu-alloc/61020bdcb4eb/COPYING",
+          "sha256": "12121dfa588677007848ab922a45a1e3248868f6ff063598fceb3141d7897314"
+        },
+        {
+          "file": "zakarumych--gpu-alloc/61020bdcb4eb/LICENSE-MIT",
+          "sha256": "f774bf68151714985324d90adbd59e8f271b7ba518608d871b6ba16464692879"
+        },
+        {
+          "file": "zakarumych--gpu-alloc/61020bdcb4eb/LICENSE-APACHE",
+          "sha256": "58317934bf818c379e4215fad7e8dfb6812edff32c9557b8b039343f69711e08"
+        }
+      ],
+      "basis": "recorded revision"
+    },
+    "gpu-alloc-types-0.3.0": {
+      "license": "MIT OR Apache-2.0",
+      "repository": "https://github.com/zakarumych/gpu-alloc",
+      "commit": "84ca166ba69b95b69f36c2cb3b0160a6c4efa90a",
+      "evidence": "revision recorded in the crate",
+      "notices": [
+        {
+          "file": "zakarumych--gpu-alloc/84ca166ba69b/COPYING",
+          "sha256": "12121dfa588677007848ab922a45a1e3248868f6ff063598fceb3141d7897314"
+        },
+        {
+          "file": "zakarumych--gpu-alloc/84ca166ba69b/LICENSE-MIT",
+          "sha256": "f774bf68151714985324d90adbd59e8f271b7ba518608d871b6ba16464692879"
+        },
+        {
+          "file": "zakarumych--gpu-alloc/84ca166ba69b/LICENSE-APACHE",
+          "sha256": "58317934bf818c379e4215fad7e8dfb6812edff32c9557b8b039343f69711e08"
+        }
+      ],
+      "basis": "recorded revision"
+    },
+    "gpu-alloc-types-0.3.1": {
+      "license": "MIT OR Apache-2.0",
+      "repository": "https://github.com/zakarumych/gpu-alloc",
+      "commit": "7ddd1fe576fcfc503347eb97e476a47581479f22",
+      "evidence": "revision recorded in the crate",
+      "notices": [
+        {
+          "file": "zakarumych--gpu-alloc/7ddd1fe576fc/COPYING",
+          "sha256": "12121dfa588677007848ab922a45a1e3248868f6ff063598fceb3141d7897314"
+        },
+        {
+          "file": "zakarumych--gpu-alloc/7ddd1fe576fc/LICENSE-MIT",
+          "sha256": "f774bf68151714985324d90adbd59e8f271b7ba518608d871b6ba16464692879"
+        },
+        {
+          "file": "zakarumych--gpu-alloc/7ddd1fe576fc/LICENSE-APACHE",
+          "sha256": "58317934bf818c379e4215fad7e8dfb6812edff32c9557b8b039343f69711e08"
+        }
+      ],
+      "basis": "recorded revision"
+    },
+    "gpu-descriptor-0.3.2": {
+      "license": "MIT OR Apache-2.0",
+      "repository": "https://github.com/zakarumych/gpu-descriptor",
+      "commit": "bb28b4e55b742e0ea3e7a0968e7ee6287ba0e06a",
+      "evidence": "revision recorded in the crate",
+      "notices": [
+        {
+          "file": "zakarumych--gpu-descriptor/bb28b4e55b74/COPYING",
+          "sha256": "f72143f7e9d9fb8bd336b139fa22f825a299591c29f2f7338c5566347b137613"
+        },
+        {
+          "file": "zakarumych--gpu-descriptor/bb28b4e55b74/LICENSE-MIT",
+          "sha256": "5226e27d5fbc683db56c52853cdb9d15b69abadb525a60f95c862c2dbd77cdc8"
+        },
+        {
+          "file": "zakarumych--gpu-descriptor/bb28b4e55b74/LICENSE-APACHE",
+          "sha256": "6bec8c944a6d4251be50ac86bb4ca360bcce5aea472505dee2800e160bf1cdbf"
+        }
+      ],
+      "basis": "recorded revision"
+    },
+    "gpu-descriptor-types-0.2.0": {
+      "license": "MIT OR Apache-2.0",
+      "repository": "https://github.com/zakarumych/gpu-descriptor",
+      "commit": "9f2fb9546591322e7b77ee1e79385e01effd85e4",
+      "evidence": "revision recorded in the crate",
+      "notices": [
+        {
+          "file": "zakarumych--gpu-descriptor/9f2fb9546591/COPYING",
+          "sha256": "f72143f7e9d9fb8bd336b139fa22f825a299591c29f2f7338c5566347b137613"
+        },
+        {
+          "file": "zakarumych--gpu-descriptor/9f2fb9546591/LICENSE-MIT",
+          "sha256": "5226e27d5fbc683db56c52853cdb9d15b69abadb525a60f95c862c2dbd77cdc8"
+        },
+        {
+          "file": "zakarumych--gpu-descriptor/9f2fb9546591/LICENSE-APACHE",
+          "sha256": "6bec8c944a6d4251be50ac86bb4ca360bcce5aea472505dee2800e160bf1cdbf"
+        }
+      ],
+      "basis": "recorded revision"
+    },
+    "hexf-parse-0.2.1": {
+      "license": "CC0-1.0",
+      "evidence": "Public domain dedication; no notice is required",
+      "notices": [],
+      "basis": "exception"
+    },
+    "iced_core-0.14.0": {
+      "license": "MIT",
+      "repository": "https://github.com/iced-rs/iced",
+      "commit": "3997291f318a8bc06fa522f5579836fb3feb94df",
+      "evidence": "revision recorded in the crate",
+      "notices": [
+        {
+          "file": "iced-rs--iced/3997291f318a/LICENSE",
+          "sha256": "fc9086ba4eba4b77e4c603906362742bc3715ffa2c7810c6074fe7780d3a0398"
+        }
+      ],
+      "basis": "recorded revision",
+      "covers": "The crate. Its src/layout/flex.rs is Apache-2.0, from Druid: see DRUID_LICENSE and that file's own header"
+    },
+    "iced_debug-0.14.0": {
+      "license": "MIT",
+      "repository": "https://github.com/iced-rs/iced",
+      "commit": "3997291f318a8bc06fa522f5579836fb3feb94df",
+      "evidence": "revision recorded in the crate",
+      "notices": [
+        {
+          "file": "iced-rs--iced/3997291f318a/LICENSE",
+          "sha256": "fc9086ba4eba4b77e4c603906362742bc3715ffa2c7810c6074fe7780d3a0398"
+        }
+      ],
+      "basis": "recorded revision"
+    },
+    "iced_devtools-0.14.0": {
+      "license": "MIT",
+      "repository": "https://github.com/iced-rs/iced",
+      "commit": "3997291f318a8bc06fa522f5579836fb3feb94df",
+      "evidence": "revision recorded in the crate",
+      "notices": [
+        {
+          "file": "iced-rs--iced/3997291f318a/LICENSE",
+          "sha256": "fc9086ba4eba4b77e4c603906362742bc3715ffa2c7810c6074fe7780d3a0398"
+        }
+      ],
+      "basis": "recorded revision"
+    },
+    "iced_exdevtools-0.19.1": {
+      "license": "MIT",
+      "repository": "https://github.com/waycrate/exwlshelleventloop",
+      "commit": "5e39311c8c5e652bd493a8f78e68e62b8929d9cf",
+      "evidence": "release tag v0.19.1; the crate records no revision",
+      "notices": [
+        {
+          "file": "waycrate--exwlshelleventloop/5e39311c8c5e/LICENSE",
+          "sha256": "f42393dbd25860cd6e95c3da8aa4d7fde6fe60eedaccf44a72155f90a1556c6c"
+        }
+      ],
+      "basis": "release tag"
+    },
+    "iced_futures-0.14.0": {
+      "license": "MIT",
+      "repository": "https://github.com/iced-rs/iced",
+      "commit": "3997291f318a8bc06fa522f5579836fb3feb94df",
+      "evidence": "revision recorded in the crate",
+      "notices": [
+        {
+          "file": "iced-rs--iced/3997291f318a/LICENSE",
+          "sha256": "fc9086ba4eba4b77e4c603906362742bc3715ffa2c7810c6074fe7780d3a0398"
+        }
+      ],
+      "basis": "recorded revision"
+    },
+    "iced_graphics-0.14.0": {
+      "license": "MIT",
+      "repository": "https://github.com/iced-rs/iced",
+      "commit": "3997291f318a8bc06fa522f5579836fb3feb94df",
+      "evidence": "revision recorded in the crate",
+      "notices": [
+        {
+          "file": "iced-rs--iced/3997291f318a/LICENSE",
+          "sha256": "fc9086ba4eba4b77e4c603906362742bc3715ffa2c7810c6074fe7780d3a0398"
+        }
+      ],
+      "basis": "recorded revision"
+    },
+    "iced_layershell_macros-0.19.1": {
+      "license": "MIT",
+      "repository": "https://github.com/waycrate/exwlshelleventloop",
+      "commit": "5e39311c8c5e652bd493a8f78e68e62b8929d9cf",
+      "evidence": "release tag v0.19.1; the crate records no revision",
+      "notices": [
+        {
+          "file": "waycrate--exwlshelleventloop/5e39311c8c5e/LICENSE",
+          "sha256": "f42393dbd25860cd6e95c3da8aa4d7fde6fe60eedaccf44a72155f90a1556c6c"
+        }
+      ],
+      "basis": "release tag"
+    },
+    "iced_program-0.14.0": {
+      "license": "MIT",
+      "repository": "https://github.com/iced-rs/iced",
+      "commit": "3997291f318a8bc06fa522f5579836fb3feb94df",
+      "evidence": "revision recorded in the crate",
+      "notices": [
+        {
+          "file": "iced-rs--iced/3997291f318a/LICENSE",
+          "sha256": "fc9086ba4eba4b77e4c603906362742bc3715ffa2c7810c6074fe7780d3a0398"
+        }
+      ],
+      "basis": "recorded revision"
+    },
+    "iced_renderer-0.14.0": {
+      "license": "MIT",
+      "repository": "https://github.com/iced-rs/iced",
+      "commit": "3997291f318a8bc06fa522f5579836fb3feb94df",
+      "evidence": "revision recorded in the crate",
+      "notices": [
+        {
+          "file": "iced-rs--iced/3997291f318a/LICENSE",
+          "sha256": "fc9086ba4eba4b77e4c603906362742bc3715ffa2c7810c6074fe7780d3a0398"
+        }
+      ],
+      "basis": "recorded revision"
+    },
+    "iced_runtime-0.14.0": {
+      "license": "MIT",
+      "repository": "https://github.com/iced-rs/iced",
+      "commit": "3997291f318a8bc06fa522f5579836fb3feb94df",
+      "evidence": "revision recorded in the crate",
+      "notices": [
+        {
+          "file": "iced-rs--iced/3997291f318a/LICENSE",
+          "sha256": "fc9086ba4eba4b77e4c603906362742bc3715ffa2c7810c6074fe7780d3a0398"
+        }
+      ],
+      "basis": "recorded revision"
+    },
+    "iced_widget-0.14.2": {
+      "license": "MIT",
+      "repository": "https://github.com/iced-rs/iced",
+      "commit": "54abf81d13fec06d4d9ac754b03ce2c3313e8a1f",
+      "evidence": "revision recorded in the crate",
+      "notices": [
+        {
+          "file": "iced-rs--iced/54abf81d13fe/LICENSE",
+          "sha256": "fc9086ba4eba4b77e4c603906362742bc3715ffa2c7810c6074fe7780d3a0398"
+        }
+      ],
+      "basis": "recorded revision"
+    },
+    "iced_winit-0.14.0": {
+      "license": "MIT",
+      "repository": "https://github.com/iced-rs/iced",
+      "commit": "3997291f318a8bc06fa522f5579836fb3feb94df",
+      "evidence": "revision recorded in the crate",
+      "notices": [
+        {
+          "file": "iced-rs--iced/3997291f318a/LICENSE",
+          "sha256": "fc9086ba4eba4b77e4c603906362742bc3715ffa2c7810c6074fe7780d3a0398"
+        }
+      ],
+      "basis": "recorded revision"
+    },
+    "intel_tex_2-0.5.0": {
+      "license": "MIT",
+      "repository": "https://github.com/GameTechDev/ISPCTextureCompressor",
+      "commit": "14d998c02b71c356ff3a1ec1adc9243a517bbf38",
+      "evidence": "submodule revision of intel-tex-rs-2 at 9a05fb8926d6, whose prebuilt Linux libraries are linked",
+      "covers": "bundled native code",
+      "notices": [
+        {
+          "file": "GameTechDev--ISPCTextureCompressor/14d998c02b71/ISPCTextureCompressor-LICENSE.txt",
+          "sha256": "c3b1335b5988cd4eb61994987f1f2b01002c88734c727d76a973b1722634757a"
+        }
+      ],
+      "basis": "submodule revision"
+    },
+    "intl_pluralrules-7.0.2": {
+      "license": "Apache-2.0/MIT",
+      "repository": "https://github.com/zbraniecki/pluralrules",
+      "commit": "d0715d5b7cca72e228d6e6c4de154bd30dfdd06a",
+      "evidence": "revision recorded in the crate; its README names Apache-2.0, whose standard text is added",
+      "notices": [
+        {
+          "file": "zbraniecki--pluralrules/d0715d5b7cca/README.md",
+          "sha256": "116f67b0e9095a6f202de8a1874eb3c2819e66c0518dd98123e0d98223b2d35d"
+        },
+        {
+          "file": "zbraniecki--pluralrules/d0715d5b7cca/LICENSE-APACHE",
+          "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1"
+        }
+      ],
+      "basis": "declared license, standard text"
+    },
+    "ispc_rt-2.0.4": {
+      "license": "MIT",
+      "repository": "https://github.com/Twinklebear/ispc-rs",
+      "commit": "5aa6a9b11ee6cfcbc951abab5488fbfa09121d83",
+      "evidence": "revision recorded in the crate",
+      "notices": [
+        {
+          "file": "Twinklebear--ispc-rs/5aa6a9b11ee6/LICENSE.md",
+          "sha256": "99c8564a400d2a0c645ee38a819fdceee37557d9205074b3f90de4f297061ef0"
+        }
+      ],
+      "basis": "recorded revision"
+    },
+    "layershellev-0.19.1": {
+      "license": "MIT",
+      "repository": "https://github.com/waycrate/exwlshelleventloop",
+      "commit": "5e39311c8c5e652bd493a8f78e68e62b8929d9cf",
+      "evidence": "release tag v0.19.1; the crate records no revision",
+      "notices": [
+        {
+          "file": "waycrate--exwlshelleventloop/5e39311c8c5e/LICENSE",
+          "sha256": "f42393dbd25860cd6e95c3da8aa4d7fde6fe60eedaccf44a72155f90a1556c6c"
+        }
+      ],
+      "basis": "release tag"
+    },
+    "libwebp-sys-0.9.6": {
+      "license": "MIT",
+      "repository": "https://github.com/NoXF/libwebp-sys",
+      "commit": "4007a323c1dcc4ad11d70ddadffc51ecfa1dbb5e",
+      "evidence": "license declared in Cargo.toml; no upstream text exists",
+      "covers": "Rust wrapper",
+      "notices": [
+        {
+          "file": "NoXF--libwebp-sys/4007a323c1dc/LICENSE-MIT.txt",
+          "sha256": "0d9e328642249d989cf81382b901cd6480cb4984830f6c89f9bffbcf33f15658"
+        }
+      ],
+      "basis": "declared license, standard text"
+    },
+    "lyon-1.0.19": {
+      "license": "MIT OR Apache-2.0",
+      "repository": "https://github.com/nical/lyon",
+      "commit": "56219c95c658d4f39de7b190d98e57d5773ba241",
+      "evidence": "revision recorded in the crate",
+      "notices": [
+        {
+          "file": "nical--lyon/56219c95c658/LICENSE-MIT",
+          "sha256": "80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e"
+        },
+        {
+          "file": "nical--lyon/56219c95c658/LICENSE-APACHE",
+          "sha256": "216486f29671a4262efe32af6d84a75bef398127f8c5f369b5c8305983887a06"
+        }
+      ],
+      "basis": "recorded revision"
+    },
+    "lyon_algorithms-1.0.20": {
+      "license": "MIT OR Apache-2.0",
+      "repository": "https://github.com/nical/lyon",
+      "commit": "66b9ea7f4ab935763970e828781d8fd5e9305542",
+      "evidence": "revision recorded in the crate",
+      "notices": [
+        {
+          "file": "nical--lyon/66b9ea7f4ab9/LICENSE-MIT",
+          "sha256": "80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e"
+        },
+        {
+          "file": "nical--lyon/66b9ea7f4ab9/LICENSE-APACHE",
+          "sha256": "216486f29671a4262efe32af6d84a75bef398127f8c5f369b5c8305983887a06"
+        }
+      ],
+      "basis": "recorded revision"
+    },
+    "lyon_geom-1.0.19": {
+      "license": "MIT OR Apache-2.0",
+      "repository": "https://github.com/nical/lyon",
+      "commit": "56219c95c658d4f39de7b190d98e57d5773ba241",
+      "evidence": "revision recorded in the crate",
+      "notices": [
+        {
+          "file": "nical--lyon/56219c95c658/LICENSE-MIT",
+          "sha256": "80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e"
+        },
+        {
+          "file": "nical--lyon/56219c95c658/LICENSE-APACHE",
+          "sha256": "216486f29671a4262efe32af6d84a75bef398127f8c5f369b5c8305983887a06"
+        }
+      ],
+      "basis": "recorded revision"
+    },
+    "lyon_path-1.0.19": {
+      "license": "MIT OR Apache-2.0",
+      "repository": "https://github.com/nical/lyon",
+      "commit": "56219c95c658d4f39de7b190d98e57d5773ba241",
+      "evidence": "revision recorded in the crate",
+      "notices": [
+        {
+          "file": "nical--lyon/56219c95c658/LICENSE-MIT",
+          "sha256": "80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e"
+        },
+        {
+          "file": "nical--lyon/56219c95c658/LICENSE-APACHE",
+          "sha256": "216486f29671a4262efe32af6d84a75bef398127f8c5f369b5c8305983887a06"
+        }
+      ],
+      "basis": "recorded revision"
+    },
+    "lyon_tessellation-1.0.20": {
+      "license": "MIT OR Apache-2.0",
+      "repository": "https://github.com/nical/lyon",
+      "commit": "7fa75ea8eea36255cae2abcf709900b0c7a5c309",
+      "evidence": "revision recorded in the crate",
+      "notices": [
+        {
+          "file": "nical--lyon/7fa75ea8eea3/LICENSE-MIT",
+          "sha256": "80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e"
+        },
+        {
+          "file": "nical--lyon/7fa75ea8eea3/LICENSE-APACHE",
+          "sha256": "216486f29671a4262efe32af6d84a75bef398127f8c5f369b5c8305983887a06"
+        }
+      ],
+      "basis": "recorded revision"
+    },
+    "profiling-1.0.18": {
+      "license": "MIT OR Apache-2.0",
+      "repository": "https://github.com/aclysma/profiling",
+      "commit": "8271551172eb6fa4cba47369aedd93790c623df9",
+      "evidence": "revision recorded in the crate",
+      "notices": [
+        {
+          "file": "aclysma--profiling/8271551172eb/LICENSE-MIT",
+          "sha256": "c8167fdeeed46d3f244d3f85c5bf998ce889343691c32be2c61a8bc4b5c08333"
+        },
+        {
+          "file": "aclysma--profiling/8271551172eb/LICENSE-APACHE",
+          "sha256": "10d30a673cd5e9349bdc02aeb48f14b3386d27d0da32df8f0a555d4aa16aa551"
+        }
+      ],
+      "basis": "recorded revision"
+    },
+    "pulp-wasm-simd-flag-0.1.1": {
+      "license": "MIT",
+      "repository": "https://github.com/sarah-quinones/pulp",
+      "commit": "5eb07fd7b68edf0a5e19f71737d315f72a510295",
+      "evidence": "revision recorded in the crate",
+      "notices": [
+        {
+          "file": "sarah-quinones--pulp/5eb07fd7b68e/LICENSE",
+          "sha256": "d64f878c89bd5f1e5ada7e4aad57690b122727cf5229b7b87ea1980c188da1d9"
+        }
+      ],
+      "basis": "recorded revision"
+    },
+    "rquickjs-core-0.15.0": {
+      "license": "MIT",
+      "repository": "https://github.com/DelSkayn/rquickjs",
+      "commit": "65683b3eb73a1818287357ddf2c3fddd23d281d4",
+      "evidence": "revision recorded in the crate",
+      "notices": [
+        {
+          "file": "DelSkayn--rquickjs/65683b3eb73a/LICENSE",
+          "sha256": "976ad3d07927343ab99b31510625acba89eac8e0e517c712925620ddeda91b70"
+        }
+      ],
+      "basis": "recorded revision"
+    },
+    "rquickjs-sys-0.15.0": {
+      "license": "MIT",
+      "repository": "https://github.com/DelSkayn/rquickjs",
+      "commit": "65683b3eb73a1818287357ddf2c3fddd23d281d4",
+      "evidence": "revision recorded in the crate",
+      "covers": "Rust wrapper",
+      "notices": [
+        {
+          "file": "DelSkayn--rquickjs/65683b3eb73a/LICENSE",
+          "sha256": "976ad3d07927343ab99b31510625acba89eac8e0e517c712925620ddeda91b70"
+        }
+      ],
+      "basis": "recorded revision"
+    },
+    "shaderc-0.9.1": {
+      "license": "Apache-2.0",
+      "repository": "https://github.com/google/shaderc-rs",
+      "commit": "65388cdef235e866b277d32bc84ada30b66be101",
+      "evidence": "revision recorded in the crate",
+      "notices": [
+        {
+          "file": "google--shaderc-rs/65388cdef235/LICENSE",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ],
+      "basis": "recorded revision"
+    },
+    "spirv-0.3.0+sdk-1.3.268.0": {
+      "license": "Apache-2.0",
+      "repository": "https://github.com/gfx-rs/rspirv",
+      "commit": "e91a5debc10c395b36db7721dfff6326d697a1e2",
+      "evidence": "revision recorded in the crate",
+      "notices": [
+        {
+          "file": "gfx-rs--rspirv/e91a5debc10c/LICENSE",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ],
+      "basis": "recorded revision"
+    },
+    "svg_fmt-0.4.5": {
+      "license": "MIT/Apache-2.0",
+      "repository": "https://github.com/nical/rust_debug",
+      "commit": "93f414cd572b5c2781df93dbdc068ed13443d05a",
+      "evidence": "revision recorded in the crate",
+      "notices": [
+        {
+          "file": "nical--rust_debug/93f414cd572b/LICENSE",
+          "sha256": "7e98bed7f100747aaae7d82ab94fbe6b76fd6b84b09a3aaa413bff8196d0fbb1"
+        }
+      ],
+      "basis": "recorded revision"
+    },
+    "waycrate_xkbkeycode-0.19.1": {
+      "license": "MIT",
+      "repository": "https://github.com/waycrate/exwlshelleventloop",
+      "commit": "5e39311c8c5e652bd493a8f78e68e62b8929d9cf",
+      "evidence": "release tag v0.19.1; the crate records no revision",
+      "notices": [
+        {
+          "file": "waycrate--exwlshelleventloop/5e39311c8c5e/LICENSE",
+          "sha256": "f42393dbd25860cd6e95c3da8aa4d7fde6fe60eedaccf44a72155f90a1556c6c"
+        }
+      ],
+      "basis": "release tag"
+    },
+    "zune-inflate-0.2.54": {
+      "license": "MIT OR Apache-2.0 OR Zlib",
+      "repository": "https://github.com/etemesi254/zune-image",
+      "commit": "69502ce83fdfecdd0beefd677e2abb3781b29d98",
+      "evidence": "revision recorded in the crate",
+      "notices": [
+        {
+          "file": "etemesi254--zune-image/69502ce83fdf/LICENSE-ZLIB",
+          "sha256": "7fa429541e55b1509909e058f2d21a37467e4958ec713b357f6e0cf9dc4ee352"
+        },
+        {
+          "file": "etemesi254--zune-image/69502ce83fdf/LICENSE.md",
+          "sha256": "e870d7fd7819a9f0453c62798cb52ae95d148a8c91dc2de1d983f997143c72de"
+        }
+      ],
+      "basis": "recorded revision"
+    }
+  },
+  "not_in_the_linux_build": [
+    "block-0.1.6",
+    "block2-0.5.1",
+    "block2-0.6.2",
+    "clipboard-win-5.4.3",
+    "defmt-parser-1.0.0",
+    "dispatch-0.2.0",
+    "dispatch2-0.3.1",
+    "gl_generator-0.14.0",
+    "iced_tiny_skia-0.14.0",
+    "jni-0.22.4",
+    "jni-macros-0.22.4",
+    "jni-sys-macros-0.4.1",
+    "khronos_api-3.1.0",
+    "malloc_buf-0.0.6",
+    "ndk-0.9.0",
+    "ndk-context-0.1.1",
+    "ndk-sys-0.6.0+11769913",
+    "objc-sys-0.3.5",
+    "objc2-0.5.2",
+    "objc2-0.6.4",
+    "objc2-app-kit-0.2.2",
+    "objc2-audio-toolbox-0.3.2",
+    "objc2-avf-audio-0.3.2",
+    "objc2-cloud-kit-0.2.2",
+    "objc2-contacts-0.2.2",
+    "objc2-core-audio-0.3.2",
+    "objc2-core-audio-types-0.3.2",
+    "objc2-core-data-0.2.2",
+    "objc2-core-foundation-0.3.2",
+    "objc2-core-graphics-0.3.2",
+    "objc2-core-image-0.2.2",
+    "objc2-core-location-0.2.2",
+    "objc2-encode-4.1.0",
+    "objc2-foundation-0.2.2",
+    "objc2-foundation-0.3.2",
+    "objc2-io-surface-0.3.2",
+    "objc2-link-presentation-0.2.2",
+    "objc2-metal-0.2.2",
+    "objc2-quartz-core-0.2.2",
+    "objc2-quartz-core-0.3.2",
+    "objc2-symbols-0.2.2",
+    "objc2-ui-kit-0.2.2",
+    "objc2-uniform-type-identifiers-0.2.2",
+    "objc2-user-notifications-0.2.2",
+    "profiling-procmacros-1.0.18",
+    "r-efi-5.3.0",
+    "r-efi-6.0.0",
+    "rsqlite-vfs-0.2.0",
+    "steamworks-sys-0.13.0",
+    "valuable-0.1.1",
+    "wasip3-0.4.0+wasi-0.3.0-rc-2026-01-06",
+    "wasm-encoder-0.244.0",
+    "wasm-metadata-0.244.0",
+    "wasmparser-0.244.0",
+    "winapi-i686-pc-windows-gnu-0.4.0",
+    "winapi-x86_64-pc-windows-gnu-0.4.0",
+    "wit-component-0.244.0",
+    "wit-parser-0.244.0"
+  ],
+  "required_notices": {
+    "intel_tex_2-0.5.0": [
+      "ISPCTextureCompressor-LICENSE.txt"
+    ],
+    "libdbus-sys-0.2.7": [
+      "vendor/dbus/COPYING"
+    ],
+    "libwebp-sys-0.9.6": [
+      "vendor/COPYING",
+      "vendor/PATENTS"
+    ],
+    "link-cplusplus-1.0.12": [
+      "LICENSE-MIT"
+    ],
+    "onig_sys-69.9.3": [
+      "oniguruma/COPYING"
+    ],
+    "ring-0.17.14": [
+      "LICENSE-BoringSSL",
+      "LICENSE-other-bits",
+      "third_party/fiat/LICENSE"
+    ],
+    "rquickjs-sys-0.15.0": [
+      "quickjs/LICENSE"
+    ],
+    "zstd-sys-2.1.3+zstd.1.5.7": [
+      "zstd/LICENSE"
+    ],
+    "esaxx-rs-0.1.10": [
+      "esaxx-and-sais-lite-MIT.txt"
+    ],
+    "libsqlite3-sys-0.39.1": [
+      "../../SQLITE-SOURCE.txt"
+    ],
+    "glam-0.25.0": [
+      "ATTRIBUTION.md"
+    ],
+    "keyboard-types-0.8.3": [
+      "docs/ATTRIBUTION.md"
+    ],
+    "iced_core-0.14.0": [
+      "src/layout/DRUID_LICENSE"
+    ]
+  },
+  "source_headers": {
+    "futures-channel-0.3.32": [
+      "src/mpsc/queue.rs"
+    ],
+    "hassle-rs-0.12.0": [
+      "src/fake_sign/modified_md5.rs"
+    ],
+    "iced_core-0.14.0": [
+      "src/layout/flex.rs"
+    ],
+    "libm-0.2.16": [
+      "src/math/exp2.rs",
+      "src/math/exp2f.rs"
+    ],
+    "ring-0.17.14": [
+      "src/polyfill/slice.rs"
+    ],
+    "zstd-sys-2.1.3+zstd.1.5.7": [
+      "zstd/lib/dictBuilder/divsufsort.c"
+    ]
+  }
+}

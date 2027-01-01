@@ -1,0 +1,39 @@
+Keep command buffer dependencies until the command buffer is reused, as FFmpeg 9.0.1 did.
+
+FFmpeg 9.1 releases them as soon as the GPU has finished. Skwd-paper 1.0.1 was written for 9.0.1: when a
+command buffer is begun again, its NVIDIA H.264 guard (paper-ffvk/native/nvidia_h264.c) clears the
+bitstream buffer that command buffer last decoded from. With 9.1 that buffer can already hold the next
+picture, which then decodes as a solid green frame. Void port change, not an FFmpeg commit.
+Test: decode::picture::tests::gpu_honours_picture on an NVIDIA GPU.
+
+--- a/libavutil/vulkan.c
++++ b/libavutil/vulkan.c
+@@ -625,24 +625,10 @@
+ 
+ FFVkExecContext *ff_vk_exec_get(FFVulkanContext *s, FFVkExecPool *pool)
+ {
+-    FFVulkanFunctions *vk = &s->vkfn;
+-
+-    /* Release the dependencies of every completed context, rather than leaving them held until reuse */
+-    for (int i = 0; i < pool->pool_size; i++) {
+-        uint64_t sem_val;
+-        FFVkExecContext *e = &pool->contexts[i];
+-        if (pthread_mutex_trylock(&e->lock))
+-            continue; /* In use by a recording or submitting thread */
+-        /* Busy contexts (counter below sem_value) are claimed or executing:
+-         * their dependency lists are off-limits */
+-        if (vk->GetSemaphoreCounterValue(s->hwctx->act_dev, e->sem, &sem_val) == VK_SUCCESS &&
+-            sem_val >= e->sem_value &&
+-            (e->nb_buf_deps || e->nb_refstruct_deps || e->nb_obj_deps ||
+-             e->nb_frame_deps || e->nb_sw_frame_deps))
+-            exec_discard_deps(s, e);
+-        pthread_mutex_unlock(&e->lock);
+-    }
+-
++    /* Dependencies stay with their context until ff_vk_exec_start() reuses it.
++     * Skwd-paper's NVIDIA H.264 guard clears the bitstream buffer a command
++     * buffer last decoded from when that command buffer is begun again. Released
++     * any earlier, the buffer may already hold the next picture. */
+     return &pool->contexts[atomic_fetch_add(&pool->idx, 1) % pool->pool_size];
+ }
+ 

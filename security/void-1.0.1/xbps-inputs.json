@@ -1,0 +1,96 @@
+{
+  "version": "1.0.1_1",
+  "rust": "rustc 1.99.0 (b940084d7 2026-09-28) (Void Linux)",
+  "receipt_sha256": "cb3bc1078f15cdd60492118d3dab588b4765fb48315a41ba7379de86162a7682",
+  "executables": {
+    "skwd-wall": "99082e240c343290e7d27a1b2c236b0b2b5478018c3b0c927fd586901a5a107a",
+    "skwd-walld": "3283244cfe039a0ea89704363ed9584f06d7ca4318daf09605897cafb7c3e87b",
+    "skwd-wall-scan": "3327e977f12465c3f440df50c2fa6de4682a1ac77f894fe5f22cc0975e5d5ac5",
+    "skwd-wall-effects": "acd82b795e4a28a2f823b379840da5c6eed4f09d8441a141c491e68fd97486c0",
+    "skwd-helm": "57a4ab5a892b7603d2944f124c6c99f1e63dffe5fe484c66de43b245c67f19ff",
+    "skwd-wall-draw": "f0a42e5185f3aaa65feb5e2a3d5d6d2566ad670bc312a74af3fc603a1520464c",
+    "skwd-lens": "e2876d121b2f3be2e48d5cfd7dac875eac21ad8b544e447ccdb8404f6f9da520",
+    "skwd-paper": "5c8b21e37db90aebb38ef465f4f729441da607e84fb7032de5d0eba7e0b7ec54",
+    "skwd-wall-vk": "100ecdde7b0174508f8ec5dbbe5c4f2f5e910b744e8eabb592be19c76bed4a93",
+    "skwd-wall-still": "7a3c1df6e96eec145974eb4c8684b8f109681c8a3c35b09e9451ecfa8f767c5e"
+  },
+  "libraries": {
+    "libavcodec.so.63.24.101": "1001173644e0651c31a4bef70689a4b6fb056461ca7500eb18dc2a71f5d2c9bc",
+    "libavformat.so.63.16.100": "ed8381b8fcaecd2d92441b5cf7b4435b895003ae32245b20da4b60f87287e418",
+    "libavutil.so.61.19.100": "ff8d74779129d40e645ad270cfbf9581af442f8a1e3a5f61faf6523abcf6d882",
+    "libswresample.so.7.6.100": "474015dcf6c60769d111111fecd1ce4828145380ce1a5cd6e3cb770a46510a5b",
+    "libswscale.so.10.5.100": "31cd3098eda090e10d1d7e35e1fd15a22d7eecd17016d504228eee5bdb9245a0"
+  },
+  "system_dependencies": {
+    "wall": {
+      "fontconfig": "2.18.4_1",
+      "freetype": "2.15.0_1",
+      "glibc": "2.41_2",
+      "libgcc": "14.2.1+20250405_4",
+      "libglvnd": "1.7.1_2",
+      "libxkbcommon": "1.13.2_1",
+      "vulkan-loader": "1.4.370.0_1",
+      "wayland": "1.26.0_1"
+    },
+    "deck": {
+      "glibc": "2.41_2",
+      "libgcc": "14.2.1+20250405_4"
+    },
+    "lens": {
+      "glibc": "2.41_2",
+      "libgcc": "14.2.1+20250405_4"
+    },
+    "paper": {
+      "DirectXShaderCompiler": "1.9.2607_1",
+      "alsa-lib": "1.2.16.1_1",
+      "freetype": "2.15.0_1",
+      "glibc": "2.41_2",
+      "libdav1d": "1.6.0_1",
+      "libdrm": "2.4.134_1",
+      "libgcc": "14.2.1+20250405_4",
+      "libglvnd": "1.7.1_2",
+      "libva": "2.24.1_1",
+      "shaderc": "2026.5_1",
+      "vulkan-loader": "1.4.370.0_1",
+      "wayland": "1.26.0_1",
+      "zlib": "1.4_1"
+    }
+  },
+  "toolchain": [
+    "cargo 1.99.0",
+    "rustc 1.99.0 (b940084d7 2026-09-28) (Void Linux)",
+    "cc (GCC) 14.2.1 20250405",
+    "1.24.0 2.4.134 1.4.370 1.6.0 1.4 2026.4.1",
+    "Vulkan-Headers-1.4.370.0_1",
+    "binutils-2.44_2",
+    "binutils-doc-2.44_2",
+    "binutils-libs-2.44_2",
+    "cargo-1.99.0_1",
+    "gcc-14.2.1+20250405_4",
+    "glibc-2.41_2",
+    "glibc-32bit-2.41_2",
+    "glibc-devel-2.41_2",
+    "glibc-locales-2.41_2",
+    "libclang-cpp22-22.1.8_1",
+    "libclang19-19.1.4_8",
+    "libdav1d-1.6.0_1",
+    "libdav1d-devel-1.6.0_1",
+    "libdrm-2.4.134_1",
+    "libdrm-32bit-2.4.134_1",
+    "libdrm-devel-2.4.134_1",
+    "libva-2.24.1_1",
+    "libva-devel-2.24.1_1",
+    "libva-utils-2.24.0_1",
+    "libvamp-plugin-sdk-2.10.0_2",
+    "nasm-2.16.03_1",
+    "rust-1.99.0_1",
+    "rust-std-1.99.0_1",
+    "shaderc-2026.5_1",
+    "vulkan-loader-1.4.370.0_1",
+    "vulkan-loader-32bit-1.4.370.0_1",
+    "vulkan-loader-devel-1.4.370.0_1",
+    "zlib-1.4_1",
+    "zlib-32bit-1.4_1",
+    "zlib-devel-1.4_1"
+  ]
+}
