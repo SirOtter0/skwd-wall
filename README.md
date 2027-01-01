@@ -25,6 +25,8 @@ python3 -c "import hashlib,json; d=json.load(open('TRACEABILITY.json'))['files_f
 
 `SOURCE-FILES.json` names port commit `19747c7`. That commit is not published, because its history includes upstream's, with files of doubtful origin. For the same reason, the remark in the resource review about seven upstream files "still tracked in this branch" does not apply here: this branch never held them.
 
+The data helper used by `security/void-1.0.1/vm/run.py` is in the distribution repository. Since that archive was signed, the helper asks for `--mine` with directories that do not have Skwd's name. So the custom layout of `vm/user-data.py` needs the helper of its commit `e9b01c4`.
+
 ## Credits and licence
 
 Skwd-wall is developed by [liixini](https://github.com/liixini/skwd-wall). This independent Void port is maintained by **SirOtter0**. The port's files are under the [MIT licence](LICENSE), except for the third-party notices, patches and icons, which keep their own terms.
